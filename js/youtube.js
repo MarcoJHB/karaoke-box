@@ -19,7 +19,6 @@ export function parseDuration(iso) {
 }
 
 export const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
-export const searchPage = (q) => `https://www.youtube.com/results?${new URLSearchParams({ search_query: q })}`;
 
 // The search service sends titles HTML-escaped.
 export const unescapeHtml = (s) => String(s || '')

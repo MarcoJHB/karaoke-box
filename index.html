@@ -5,111 +5,119 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke Box</title>
 <meta name="description" content="Karaoke for your laptop. Any song on YouTube, with synced lyrics and a singer queue.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com; img-src 'self' data: https://i.ytimg.com; connect-src 'self' https://lrclib.net https://www.googleapis.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com; img-src 'self' data: https://i.ytimg.com https://*.mzstatic.com; connect-src 'self' https://lrclib.net https://itunes.apple.com https://www.theaudiodb.com https://www.wikidata.org https://sponsor.ajay.app https://www.googleapis.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#3b0c1a">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<div class="app">
-  <aside class="book">
-    <header>
-      <h1>Karaoke Box</h1>
-      <button id="openSettings" class="quiet">Settings</button>
-    </header>
-    <form id="searchForm" role="search">
-      <label for="q" class="sr">Song, artist or YouTube link</label>
-      <input id="q" type="search" placeholder="Song, artist or YouTube link" autocomplete="off" spellcheck="false">
-      <button class="main">Search</button>
-    </form>
+<div class="app" id="app">
+  <aside class="panel side-panel">
+    <div class="find" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" aria-label="Song, artist or YouTube link" placeholder="What do you want to sing?" autocomplete="off" spellcheck="false">
+    </div>
     <div class="row">
-      <div class="seg" role="radiogroup" aria-label="Kind of video">
+      <div class="chips" role="radiogroup" aria-label="Kind of video">
         <label><input type="radio" name="kind" value="video" checked><span>Music video</span></label>
         <label><input type="radio" name="kind" value="backing"><span>No vocals</span></label>
       </div>
-      <label class="singer">Singer <input id="singer" list="singers" placeholder="Name" maxlength="30" autocomplete="off"></label>
+      <input id="singer" class="singer" list="singers" placeholder="Singer" aria-label="Singer for the songs you add" maxlength="30" autocomplete="off">
       <datalist id="singers"></datalist>
     </div>
     <nav role="tablist" aria-label="Song lists">
       <button role="tab" id="tab-find" aria-controls="list" data-tab="find">Search</button>
       <button role="tab" id="tab-queue" aria-controls="list" data-tab="queue">Queue <b id="queueCount"></b></button>
       <button role="tab" id="tab-book" aria-controls="list" data-tab="book">Sung before</button>
+      <button id="openSettings" class="icon" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </nav>
     <div id="list" role="tabpanel" tabindex="-1"></div>
   </aside>
 
-  <main id="stage" class="stage">
+  <main id="stage" class="panel stage">
     <div class="screen">
-      <div id="video" class="video" hidden></div>
+      <div id="frame" class="frame" hidden>
+        <div id="video" class="video"></div>
+        <div id="lyrics" class="lyrics"></div>
+      </div>
       <section id="card" class="card"></section>
     </div>
-    <div id="lyrics" class="lyrics" aria-live="off"></div>
-    <div id="controls" class="controls">
-      <div class="seek">
-        <span id="now">0:00</span>
-        <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in song">
-        <span id="total">0:00</span>
-      </div>
-      <div class="buttons">
-        <button id="play" class="main">Play</button>
-        <button id="restart">Restart</button>
-        <button id="skip">Next song</button>
-        <span id="title" class="title"></span>
-        <label class="vol">Volume <input id="volume" type="range" min="0" max="100" aria-label="Volume"></label>
-        <label class="tempo">Speed <select id="tempo"><option value="0.75">Slower</option><option value="1" selected>Normal</option><option value="1.25">Faster</option></select></label>
-        <button id="openLyrics">Fix lyrics</button>
-        <button id="full">Full screen</button>
-      </div>
-    </div>
   </main>
+
+  <footer id="controls" class="bar">
+    <div class="playing"><img id="art" alt="" hidden><div><div id="title"></div><div id="artist"></div></div></div>
+    <div class="middle">
+      <div class="buttons">
+        <button id="restart" class="icon" aria-label="Start again" title="Start again"><svg viewBox="0 0 24 24" class="solid"><path d="M6 5h2.4v14H6zM19 5v14L9 12z"/></svg></button>
+        <button id="play" class="round" aria-label="Play"><svg viewBox="0 0 24 24" class="solid"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+        <button id="skip" class="icon" aria-label="Next song" title="Next song (N)"><svg viewBox="0 0 24 24" class="solid"><path d="M15.6 5H18v14h-2.4zM5 5v14l10-7z"/></svg></button>
+      </div>
+      <div class="seek"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="total">0:00</span></div>
+    </div>
+    <div class="right">
+      <button id="lyricsOn" class="text" aria-pressed="true" title="Show or hide lyrics (C)">Lyrics</button>
+      <button id="openLyrics" class="text" title="Fix lyrics or change the video (L)">Fix</button>
+      <select id="tempo" aria-label="Speed" title="Speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option></select>
+      <input id="volume" type="range" min="0" max="100" aria-label="Volume" title="Volume">
+      <button id="full" class="icon" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+  </footer>
 </div>
 
 <dialog id="lyricsDlg" class="side" aria-labelledby="ldh">
-  <header><h2 id="ldh">Fix lyrics</h2><button class="quiet" data-close>Close</button></header>
+  <header><h2 id="ldh">Fix this song</h2><button class="text" data-close>Close</button></header>
   <section>
-    <h3>Timing</h3>
-    <p>Music videos often have an intro the lyrics don’t know about. Click the line being sung right now, or nudge it.</p>
+    <h3>Lyrics out of time?</h3>
+    <p>Click the line being sung right now, or nudge it.</p>
     <div class="nudge">
-      <button data-nudge="-0.25">Show sooner</button>
-      <output id="offset">In sync</output>
-      <button data-nudge="0.25">Show later</button>
-      <button id="resetOffset" class="quiet">Reset</button>
+      <button data-nudge="-0.25">Sooner</button>
+      <output id="offset"></output>
+      <button data-nudge="0.25">Later</button>
+      <button id="resetOffset" class="text">Automatic</button>
     </div>
     <ol id="lineList"></ol>
   </section>
   <section>
     <h3>Wrong words?</h3>
-    <form id="lyricSearch"><input id="lq" type="search" aria-label="Song and artist"><button>Find lyrics</button></form>
+    <form id="lyricSearch"><input id="lq" type="search" aria-label="Song and artist"><button>Find</button></form>
     <ul id="versions"></ul>
     <details>
       <summary>Paste your own lyrics</summary>
-      <textarea id="ownText" rows="7" aria-label="Your lyrics" placeholder="Plain words, or LRC with [mm:ss.xx] times"></textarea>
+      <textarea id="ownText" rows="6" aria-label="Your lyrics" placeholder="Plain words, or LRC with [mm:ss.xx] times"></textarea>
       <button id="useOwn">Use these lyrics</button>
     </details>
+  </section>
+  <section>
+    <h3>Wrong video?</h3>
+    <form id="videoForm"><input id="vlink" type="text" aria-label="YouTube link" placeholder="Paste a YouTube link"><button>Use</button></form>
+    <ul id="videos"></ul>
   </section>
 </dialog>
 
 <dialog id="settingsDlg" aria-labelledby="sdh">
-  <header><h2 id="sdh">Settings</h2><button class="quiet" data-close>Close</button></header>
+  <header><h2 id="sdh">Settings</h2><button class="text" data-close>Close</button></header>
   <form id="settingsForm">
-    <h3>Search inside the app</h3>
-    <p>YouTube only allows this with a free key. Without one, search opens YouTube in a new tab and you paste the link back.</p>
+    <h3>Connect YouTube search</h3>
+    <p>Most well-known songs work without this. Connecting adds everything else on YouTube, and No vocals versions. YouTube asks for a free key.</p>
     <ol class="steps">
-      <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and press Enable.</li>
-      <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, choose Create credentials, then API key.</li>
+      <li>Turn on <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>.</li>
+      <li>In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, choose Create credentials, then API key.</li>
       <li>Limit the key to the website <code id="siteOrigin"></code> and to YouTube Data API v3.</li>
     </ol>
-    <label for="key">YouTube search key</label>
-    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <label for="key">YouTube key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste it here">
     <p class="small">Saved in this browser only.</p>
-    <h3>Ads</h3>
-    <p>Videos play in YouTube’s own player. They’re ad free when this browser is signed in to YouTube Premium. Otherwise YouTube may show an ad.</p>
+    <h3>Lyrics</h3>
+    <label class="check"><input id="under" type="checkbox"> Put lyrics under the video instead of on it</label>
     <h3>Between songs</h3>
     <label class="check"><input id="autoNext" type="checkbox"> Start the next song after 10 seconds</label>
-    <button class="main">Save settings</button>
+    <h3>Ads</h3>
+    <p>Videos play in YouTube’s own player. They’re ad free when this browser is signed in to YouTube Premium.</p>
+    <button class="go">Save</button>
+    <p class="small">Lyrics by LRCLIB. Song search by Apple. Video links by TheAudioDB and Wikidata. Video timing uses SponsorBlock data, licensed CC BY-NC-SA 4.0, from sponsor.ajay.app.</p>
   </form>
 </dialog>
 <div id="toast" role="status"></div>

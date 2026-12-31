@@ -1,6 +1,6 @@
 # Karaoke Box
 
-Karaoke for your laptop. Pick any song on YouTube and sing along with the music video on top and the lyrics filling in word by word underneath.
+Karaoke for your laptop. Search for a song, and its music video plays with the lyrics on top like subtitles, filling in word by word.
 
 **Open it here: https://marcojhb.github.io/karaoke-box/**
 
@@ -8,23 +8,27 @@ In Chrome or Edge, use "Install" in the address bar to get it as an app.
 
 ## What it does
 
-- Finds a song by search or from a pasted YouTube link
-- Shows synced lyrics four lines at a time, with a count-in and a countdown during solos
+- Searches songs live as you type and finds the official video by itself
+- Shows the line being sung with the next one under it, a count-in, and a countdown during solos
+- Lines lyrics up with music videos that have intros or skits
 - Keeps a queue with a name for each singer, and announces who is next
-- Has a "No vocals" search for backing tracks
-- Lets you fix timing by clicking the line being sung, swap to other lyrics or paste your own. It remembers your fixes
-- Slower and faster speeds, full screen, and a list of songs you have sung
+- Lets you fix timing, swap lyrics, paste your own, or change the video. It remembers your fixes
+- Speeds, full screen, and a list of songs you have sung
 
-## Search inside the app
+## Lyric timing
 
-YouTube only allows this with a free key. Settings in the app has the steps. The key stays in your browser and is not in this repo. Without a key, search opens YouTube in a new tab and you paste the link back.
+Lyrics are timed to the album recording, but music videos often add footage. The app uses [SponsorBlock](https://sponsor.ajay.app) data to know which parts of a video aren't music. When nobody has marked a video and it is longer than the song, the first line waits on screen until you press S as it is sung.
+
+## Connect YouTube search (optional)
+
+Without a key, videos come from TheAudioDB and Wikidata, which cover most well-known songs. A free YouTube key adds everything else, and No vocals versions. Settings in the app has the steps. The key stays in your browser and is not in this repo.
 
 ## Good to know
 
 - **Ads:** videos play in YouTube's own player. They are ad free if your browser is signed in to YouTube Premium. Otherwise YouTube may show an ad.
-- **Key change and removing vocals** aren't possible with YouTube's player. Use "No vocals" to find a backing track instead.
-- Some owners don't let their videos play outside YouTube. The app tells you and helps you find another version.
-- Lyrics come from [LRCLIB](https://lrclib.net), a free community library, so some songs are missing.
+- **Lyrics on the video:** YouTube's developer rules ask sites not to cover the player. Settings has an option to put lyrics under the video instead.
+- **Key change and removing vocals** aren't possible with YouTube's player.
+- Some owners don't let their videos play outside YouTube.
 
 ## Keyboard
 
@@ -34,7 +38,9 @@ YouTube only allows this with a free key. Settings in the app has the steps. The
 | Left / Right | Back or forward 5 seconds |
 | N | Next song |
 | F | Full screen |
-| L | Fix lyrics |
+| S | The next line starts now |
+| C | Show or hide lyrics |
+| L | Fix lyrics or change the video |
 | / | Search |
 
 ## Run it yourself
@@ -47,4 +53,6 @@ npm test             # logic tests
 npm run test:browser # whole app, needs Python and Playwright
 ```
 
-MIT licence. Includes [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the [Rubik](https://github.com/googlefonts/rubik) font (OFL).
+MIT licence for the code. Includes [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the [Figtree](https://github.com/erikdkennedy/figtree) font (OFL).
+
+Lyrics by [LRCLIB](https://lrclib.net). Song search by Apple. Video links by [TheAudioDB](https://www.theaudiodb.com) and [Wikidata](https://www.wikidata.org). Uses SponsorBlock data, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), from https://sponsor.ajay.app/.

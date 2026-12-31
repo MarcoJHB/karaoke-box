@@ -68,7 +68,7 @@ export function scoreMatch(rec, want) {
   else if (!rec.plainLyrics) s -= 60;
   if (want.duration && rec.duration) {
     const d = Math.abs(rec.duration - want.duration);
-    s += d <= 2 ? 10 : d <= 6 ? 7 : d <= 20 ? 3 : d <= 90 ? 0 : -8;
+    s += d <= 2.5 ? 18 : d <= 6 ? 7 : d <= 20 ? 3 : d <= 90 ? 0 : -8;
   }
   const v = title.match(VARIANT);
   if (v && !fold(want.title || want.track).includes(fold(v[0]))) s -= 10;

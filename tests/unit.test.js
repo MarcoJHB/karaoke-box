@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLrc, parseLyricsFile, lyricsFromRecord, lyricsFromText, buildPages, screenAt, progress } from '../js/lyrics.js';
+import { parseLrc, parseLyricsFile, lyricsFromRecord, lyricsFromText, screenAt, progress } from '../js/lyrics.js';
 import { parseTitle, rankMatches, similarity } from '../js/match.js';
 import { videoIdFrom, parseDuration, unescapeHtml } from '../js/youtube.js';
+import { cleanSegments, musicLength, toSong, toVideo, unexplained } from '../js/timing.js';
+import { plainTitle, tidy } from '../js/catalog.js';
+import { isSameSong } from '../js/findvideo.js';
 import { makeClock } from '../js/player.js';
 
 test('line-timed LRC', () => {
@@ -38,25 +41,48 @@ test('broken lyricsfile falls back to LRC, then plain', () => {
   assert.equal(lyricsFromRecord({ instrumental: true }), null);
   assert.equal(lyricsFromText('   '), null);
 });
-test('pages: four lines each, split at long breaks, never skipping a line', () => {
+test('every line is on top from its first moment to its last', () => {
   const src = Array.from({ length: 10 }, (_, i) => `[00:${String(10 + i * 3).padStart(2, '0')}.00]line number ${i}`).join('\n');
   const { lines } = parseLrc(`${src}\n[01:20.00]after the solo`);
-  const pages = buildPages(lines);
-  assert.deepEqual(pages.map((p) => p.lines.length), [4, 4, 2, 1]);
-  for (const line of lines) {
-    const v = screenAt(pages, line.start + 0.01);
-    assert.ok(pages[v.page].lines.includes(line), line.text);
-  }
+  lines.forEach((l, i) => { for (const t of [l.start, l.end - 0.01]) assert.equal(screenAt(lines, t).row, i); });
 });
 test('breaks and count-in', () => {
-  const pages = buildPages(parseLrc('[00:20.00]first\n[01:00.00]second').lines);
-  assert.equal(screenAt(pages, 2).page, -1);
-  assert.equal(screenAt(pages, 2).wait, 18);
-  assert.equal(screenAt(pages, 17.5).countIn, 3);
-  assert.equal(screenAt(pages, 19.5).countIn, 1);
-  assert.equal(screenAt(pages, 20.1).countIn, 0);
-  assert.equal(screenAt(pages, 40).page, -1);
-  assert.equal(screenAt(pages, 200).over, true);
+  const { lines } = parseLrc('[00:20.00]first\n[01:00.00]second');
+  assert.equal(screenAt(lines, 2).row, -1);
+  assert.equal(screenAt(lines, 2).wait, 18);
+  assert.equal(screenAt(lines, 16).row, 0);
+  assert.equal(screenAt(lines, 17.5).countIn, 3);
+  assert.equal(screenAt(lines, 19.5).countIn, 1);
+  assert.equal(screenAt(lines, 20.1).countIn, 0);
+  assert.equal(screenAt(lines, 40).row, -1);
+  assert.equal(screenAt(lines, 200).over, true);
+});
+test('video time and song time around intros and skits', () => {
+  const seg = cleanSegments([{ from: 50, to: 60, length: 200 }, { from: 0, to: 20, length: 200 }, { from: 15, to: 22, length: 0 }, { from: 5, to: 90, length: 150 }], 200);
+  assert.deepEqual(seg, [{ from: 0, to: 22 }, { from: 50, to: 60 }]);
+  assert.deepEqual([0, 10, 22, 30, 55, 70].map((v) => toSong(seg, v)), [0, 0, 0, 8, 28, 38]);
+  for (const v of [23, 30, 49, 61, 150]) assert.equal(toVideo(seg, toSong(seg, v)), v);
+  assert.equal(musicLength(seg, 200), 168);
+});
+test('knows when it cannot place the intro', () => {
+  assert.equal(unexplained([], 160, 149), 11);
+  assert.equal(unexplained([], 151, 149), 0);
+  assert.equal(unexplained([{ from: 0, to: 11 }], 175, 149), 0);
+  assert.equal(unexplained([], 0, 149), 0);
+});
+test('search results: clean names, no repeats, no tribute acts', () => {
+  assert.equal(plainTitle('Dancing Queen (Remastered 2011)'), 'Dancing Queen');
+  assert.equal(plainTitle('Coyote Summer (feat. Hanni El Khatib)'), 'Coyote Summer');
+  assert.equal(plainTitle('Mr. Brightside - Single Version'), 'Mr. Brightside');
+  assert.equal(plainTitle('Total Eclipse of the Heart (Turn Around)'), 'Total Eclipse of the Heart (Turn Around)');
+  assert.equal(tidy([{ artist: 'A', track: 'X', title: 'X' }, { artist: 'a', track: 'x', title: 'x' }, { artist: 'Karaoke Kings', track: 'X', title: 'X' }]).length, 1);
+});
+test('a found video must be the same song', () => {
+  const want = { artist: 'Stromae', track: 'Alors on danse' };
+  assert.ok(isSameSong({ title: 'Stromae - Alors on danse (Official Video)', channel: 'StromaeVEVO' }, want));
+  assert.ok(isSameSong({ title: 'Alors On Danse', channel: 'Stromae - Topic' }, want));
+  assert.ok(!isSameSong({ title: 'Stromae - Papaoutai', channel: 'Stromae' }, want));
+  assert.ok(isSameSong({ title: 'a-ha - Take On Me', channel: 'a-ha' }, { artist: 'a-ha', track: 'Take On Me' }));
 });
 test('word progress', () => {
   const w = { start: 1, end: 2 };

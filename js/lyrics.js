@@ -132,42 +132,20 @@ export function lyricsFromText(text) {
 
 export const BREAK = 6; // a silence this long counts as an instrumental break
 
-export function buildPages(lines, size = 4) {
-  const pages = [];
-  for (const line of lines) {
-    const page = pages[pages.length - 1];
-    if (!page || page.lines.length >= size || line.start - page.end >= BREAK) {
-      pages.push({ lines: [line], start: line.start, end: line.end });
-    } else {
-      page.lines.push(line);
-      page.end = Math.max(page.end, line.end);
-    }
-  }
-  pages.forEach((p, i) => {
-    const prev = pages[i - 1];
-    if (!prev) p.showAt = Math.max(0, p.start - BREAK);
-    else if (p.start - prev.end < 0.8) p.showAt = Math.min(prev.end, p.start - 0.3);
-    else p.showAt = Math.max(prev.end + 0.2, p.start - BREAK);
-  });
-  return pages;
-}
-
-// { page, countIn, wait, over }
+// What to show at song time t, subtitle style: the line being sung, with the next one under it.
+// { row, countIn, wait, over }   row: index of the top line, or -1 for none
 // countIn: 3, 2, 1 before a line that follows a silence. wait: seconds until the singing starts.
-export function screenAt(pages, t) {
-  let page = -1;
-  while (page + 1 < pages.length && t >= pages[page + 1].showAt) page += 1;
-  const cur = pages[page];
-  const next = pages[page + 1];
-  if (cur && t < cur.start) {
-    const gap = cur.start - (pages[page - 1]?.end ?? -Infinity);
-    const left = cur.start - t;
-    return { page, countIn: gap >= 3 && left <= 3 ? Math.ceil(left) : 0, wait: 0, over: false };
-  }
-  if (next && (!cur || (t > cur.end + 0.2 && next.start - cur.end >= BREAK))) {
-    return { page: -1, countIn: 0, wait: next.start - t, over: false };
-  }
-  return { page, countIn: 0, wait: 0, over: !next && (!cur || t > cur.end + 2) };
+export function screenAt(lines, t) {
+  let i = -1;
+  while (i + 1 < lines.length && t >= lines[i + 1].start) i += 1;
+  const cur = lines[i];
+  const next = lines[i + 1];
+  if (cur && (t < cur.end || (next && next.start - cur.end < 0.8) || t < cur.end + 0.5)) return { row: i, countIn: 0, wait: 0, over: false };
+  if (!next) return { row: -1, countIn: 0, wait: 0, over: true };
+  const wait = next.start - t;
+  const gap = next.start - (cur?.end ?? -Infinity);
+  if (wait > BREAK - 1) return { row: -1, countIn: 0, wait, over: false };
+  return { row: i + 1, countIn: gap >= 3 && wait <= 3 ? Math.ceil(wait) : 0, wait, over: false };
 }
 
 export const progress = (word, t) => {
