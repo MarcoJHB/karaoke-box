@@ -1,7 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc5t7gi';
-import { cleanLook } from './face.js?v=myc5t7gi';
-import { fold } from './match.js?v=myc5t7gi';
+import { awards, earnedTimeline } from './awards.js?v=myc7oe6o';
+import { cleanLook } from './face.js?v=myc7oe6o';
+import { fold } from './match.js?v=myc7oe6o';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -46,11 +46,12 @@ export const named = (guess, song) => { const p = parts(guess, song); return p.t
 
 const turnStats = () => ({
   right: 0, wrong: 0, streak: 0, best: 0, named: 0, titles: 0, singers: 0, guesses: 0, sung: 0,
-  miss: 0, missSong: '', squeeze: 99, squeezeSong: '', fastest: 999, slowest: 0, total: 0, decades: {}, lost: {}, quotes: [],
+  miss: 0, missSong: '', near: 99, nearSong: '', cold: 0, coldest: 0, squeeze: 99, squeezeSong: '', fastest: 999, slowest: 0, total: 0, decades: {}, lost: {}, quotes: [],
 });
 
 export class Game {
-  constructor(songs, { rand = Math.random, avoid = [], goal = GOAL } = {}) {
+  constructor(songs, { rand = Math.random, avoid = [], goal = GOAL, recent = [] } = {}) {
+    this.recent = recent; // awards given in the last few games
     this.songs = songs; this.rand = rand; this.goal = goal;
     this.used = new Set(avoid);
     this.players = []; this.turn = 0; this.round = 0; this.phase = 'lobby'; this.song = null; this.result = null; this.preview = -1;
@@ -134,7 +135,7 @@ export class Game {
     if (ok) p.cards.splice(slot, 0, this.song);
     this.result = { ok, slot, guess, named: named(guess, this.song), won: points(p) >= this.goal };
     this.phase = this.result.won ? 'won' : 'reveal';
-    if (this.result.won) { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand, 6, earnedTimeline); }
+    if (this.result.won) { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand, 8, earnedTimeline, this.recent); }
     return this.result;
   }
 
@@ -145,14 +146,15 @@ export class Game {
     const newer = p.cards[slot]?.year;
     const d = Math.floor(year / 10) * 10;
     if (ok) {
-      s.right += 1; s.streak += 1; s.best = Math.max(s.best, s.streak);
+      s.right += 1; s.cold = 0; s.streak += 1; s.best = Math.max(s.best, s.streak);
       s.fastest = Math.min(s.fastest, seconds);
       s.decades[d] = (s.decades[d] || 0) + 1;
       if (older && newer && newer - older < s.squeeze) { s.squeeze = newer - older; s.squeezeSong = title; }
     } else {
-      s.wrong += 1; s.streak = 0;
+      s.wrong += 1; s.streak = 0; s.cold += 1; s.coldest = Math.max(s.coldest, s.cold);
       s.lost[d] = (s.lost[d] || 0) + 1;
       const off = older > year ? older - year : year - newer;
+      if (off < s.near) { s.near = off; s.nearSong = title; }
       if (off > s.miss) { s.miss = off; s.missSong = title; }
     }
     s.slowest = Math.max(s.slowest, seconds);
@@ -192,6 +194,7 @@ export class Game {
     const card = ({ title, artist, year }) => ({ title, artist, year });
     return {
       phase: this.phase, round: this.round, goal: this.goal, held: this.held,
+      more: this.phase === 'won' && this.shown <= this.awards.length,
       awards: this.phase === 'won' ? this.awards.slice(0, this.shown).filter((a) => a.p === me).map(({ title, text: t, emoji }) => ({ title, text: t, emoji })) : [],
       players: this.players.map((p) => ({ name: p.name, look: p.look, count: points(p), on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
       mine: !!me && this.phase !== 'lobby' && me === this.current, who: this.current?.name || '', cards: (me?.cards || []).map(card),

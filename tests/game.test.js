@@ -123,10 +123,19 @@ test('timeline awards: one each, no repeats, sensible text, a new mix each time'
     games += 1;
     assert.equal(new Set(g.awards.map((a) => a.p)).size, n);
     const t = g.awards.map((a) => a.title).filter((x) => x !== 'Good sport'); assert.equal(new Set(t).size, t.length);
-    for (const a of g.awards) { assert.ok(a.emoji && a.emoji !== '🏆', a.title); assert.ok(!/undefined|NaN|null|Infinity|\b99\b|999/.test(a.text.replace(/(Song|Artist) \d+/g, '')), a.text); }
+    for (const a of g.awards) { assert.ok(a.emoji && a.emoji !== '🏆', a.title); assert.ok(!/undefined|NaN|null|Infinity|\b99\b|999/.test(a.text.replace(/(Song|Artist) \d+|(19|20)\d\d/g, '')), a.text); }
     assert.deepEqual(g.view('p0').awards, [], 'secret until shown'); g.shown = 99; assert.ok(g.view('p0').awards.length);
     assert.doesNotThrow(() => JSON.stringify(g.save()));
     mixes.add(t.join());
   }
+  // Over an evening of games between the same three people, new awards keep turning up.
+  const seen = new Set(); let recent = []; let back = 0; let given = 0;
+  for (let k = 0; k < 12; k += 1) {
+    const g = new Game(songs, { recent }); ['a', 'b', 'c'].forEach((x) => g.join(x, x)); g.start();
+    for (let i = 0; g.phase !== 'won' && i < 900; i += 1) { const x = Math.random(); turn(g, x < 0.7, x < 0.2 ? { title: g.song.title, artist: g.song.artist } : x < 0.3 ? { title: 'la la la' } : {}, 3 + Math.random() * 40) || g.next(); if (g.phase === 'listen') g.next(); }
+    for (const a of g.awards) { seen.add(a.title); given += 1; if (recent.slice(-8).includes(a.title)) back += 1; }
+    recent = [...recent, ...g.awards.map((a) => a.title)].slice(-24);
+  }
+  assert.ok(seen.size >= 20 && back < given * 0.25, `${seen.size} different, ${back} of ${given} straight back`);
   assert.ok(games > 60 && mixes.size > 40, `${games} ${mixes.size}`);
 });

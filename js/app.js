@@ -1,17 +1,17 @@
-import { update } from './fresh.js?v=myc5t7gi';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc5t7gi';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc5t7gi';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc5t7gi';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc5t7gi';
-import { searchSongs } from './catalog.js?v=myc5t7gi';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc5t7gi';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc5t7gi';
-import { KNOWN } from './known.js?v=myc5t7gi';
-import { setupBlind } from './blind.js?v=myc5t7gi';
-import { setupHitster } from './hitster.js?v=myc5t7gi';
-import { Player, errorText } from './player.js?v=myc5t7gi';
-import { SONGS } from './songs.js?v=myc5t7gi';
-import { read, write } from './store.js?v=myc5t7gi';
+import { update } from './fresh.js?v=myc7oe6o';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc7oe6o';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc7oe6o';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc7oe6o';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc7oe6o';
+import { searchSongs } from './catalog.js?v=myc7oe6o';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc7oe6o';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc7oe6o';
+import { KNOWN } from './known.js?v=myc7oe6o';
+import { setupBlind } from './blind.js?v=myc7oe6o';
+import { setupHitster } from './hitster.js?v=myc7oe6o';
+import { Player, errorText } from './player.js?v=myc7oe6o';
+import { SONGS } from './songs.js?v=myc7oe6o';
+import { read, write } from './store.js?v=myc7oe6o';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -588,7 +588,7 @@ function drawControls() {
   $('vocals').disabled = !on || !!guest;
   $('vocals').setAttribute('aria-pressed', on && current.kind !== 'backing');
   $('lyricsOn').setAttribute('aria-pressed', on && showLyrics);
-  const secret = !!guest?.hidden;
+  const secret = !!guest?.hidden && !guest.open;
   if (secret) for (const id of ['restart', 'seek', 'lyricsOn', 'sooner', 'later', 'openLyrics']) $(id).disabled = true;
   if (guest) $('skip').disabled = true;
   $('title').textContent = secret ? 'Mystery song' : current ? current.track : '';
@@ -685,7 +685,7 @@ $('seek').addEventListener('change', () => { if (player.duration) player.seek(($
 $('volume').value = settings.volume;
 fill($('volume'));
 player.volume = settings.volume;
-$('volume').addEventListener('input', () => { settings.volume = Number($('volume').value); fill($('volume')); player.setVolume(settings.volume); saveSettings(); });
+$('volume').addEventListener('input', () => { settings.volume = Number($('volume').value); fill($('volume')); player.setVolume(level()); saveSettings(); });
 // YouTube has one volume for the whole song, so turning the singer off means swapping to a karaoke version.
 let swapping = false;
 async function toggleVocals() {
@@ -813,7 +813,9 @@ function frame() {
 
 /* Games */
 let fading = null;
-function stopFade() { if (!fading) return; clearInterval(fading); fading = null; player.setVolume(settings.volume); }
+let soft = 1;                              // background music plays at part of the chosen volume
+const level = () => Math.round(settings.volume * soft);
+function stopFade() { if (!fading) return; clearInterval(fading); fading = null; player.setVolume(level()); }
 const engine = {
   // Turns the music down gently, then pauses it with the volume back where it was.
   fadeOut(ms) {
@@ -821,7 +823,7 @@ const engine = {
     const began = performance.now();
     fading = setInterval(() => {
       const k = Math.min(1, (performance.now() - began) / ms);
-      player.p?.setVolume(Math.round(settings.volume * (1 - k) ** 1.5));
+      player.p?.setVolume(Math.round(level() * (1 - k) ** 1.5));
       if (k < 1) return;
       player.pause();
       setTimeout(stopFade, 150);
@@ -829,9 +831,11 @@ const engine = {
     }, 60);
   },
   busy: () => !!guest,
+  unmask() { if (guest) { guest.open = true; drawControls(); } }, // the title is no secret any more
+  soften(part) { stopFade(); if (soft !== part) { soft = part; player.setVolume(level()); } },
   // Plays from a minute in with everything that gives the song away kept off the screen.
-  mystery(song, hooks) {
-    stopFade();
+  mystery(song, hooks, part = 1) {
+    engine.soften(part);
     if (!guest && current && phase === 'playing') { queue.unshift(current); drawTabs(); }
     guest = { ...hooks, hidden: true, from: 0 };
     persist();
@@ -845,7 +849,7 @@ const engine = {
   resume() { stopFade(); if (guest) player.p?.playVideo(); },
   replay() { stopFade(); if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
   reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },
-  release() { stopFade(); guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
+  release() { engine.soften(1); guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
 };
 const games = { hitster: setupHitster({ h, icon, toast, engine }), blind: setupBlind({ h, icon, toast, engine }) };
 function setMode(mode) {
@@ -872,6 +876,7 @@ let touched = Date.now();
 for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, true);
 const calm = () => !guest && !['playing', 'finding'].includes(phase) && !Object.values(games).some((g) => g.active() || g.waiting() === 2)
   && document.activeElement?.tagName !== 'INPUT' && Date.now() - touched > ($('blindPanel').hidden === false || $('gamePanel').hidden === false ? 3000 : 300000);
-setInterval(() => update(calm), 120000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) update(calm); });
-window.addEventListener('karaoke-version', () => update(calm)); // a phone turned up with a different one
+const offer = (renew) => { $('update').hidden = false; $('update').onclick = renew; };
+setInterval(() => update(calm, offer), 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(calm, offer); });
+window.addEventListener('karaoke-version', () => update(calm, offer)); // a phone turned up with a different one

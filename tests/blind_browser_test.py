@@ -31,7 +31,7 @@ try:
     assert s[1] not in host.inner_text('body') + host.title() + M.inner_text('body'); shot(host, 2); shot(M, 3); ok('hidden song plays, buzzers live')
     P = lambda x: x.get_by_role('button', name='Pause')
     host.wait_for_timeout(1500); P(M).tap(); expect(L).to_contain_text('Paused'); assert host.evaluate('fake.s') == 2; at = host.evaluate('fake.t'); expect(C.get_by_text('Nobody can buzz')).to_be_visible(); host.wait_for_timeout(1200); assert host.evaluate('fake.t') == at; shot(host, 10)
-    C.get_by_role('button', name='Carry on').tap(); expect(buzz(M)).to_be_enabled(); assert host.evaluate('fake.s') == 1; host.get_by_role('button', name='Pause', exact=True).click(); expect(L).to_contain_text('Paused'); L.get_by_role('button', name='Carry on').click(); ready(); ok('pause and carry on, from a phone or the laptop')
+    C.get_by_role('button', name='Carry on').tap(); expect(buzz(M)).to_be_enabled(); assert host.evaluate('fake.s') == 1; host.get_by_role('button', name='Pause game').click(); expect(L).to_contain_text('Paused'); assert not L.locator('button').count(); host.get_by_role('button', name='Carry on').click(); ready(); ok('pause and carry on, from a phone or the laptop')
     buzz(M).tap(); expect(L).to_contain_text('Marco buzzed!'); assert host.evaluate('fake.s') == 2; shot(M, 5); ok('buzz stops the music')
     C.get_by_role('button', name='BUZZ').count() and buzz(C).tap(); expect(L.locator('.order span')).to_have_count(2); expect(L.locator('.order')).to_contain_text('Camille+'); shot(host, 4); ok('buzz order shows who was second, and by how much')
     say(M, 'wrong', 'answer'); expect(L).to_contain_text('Anyone else?'); assert host.evaluate('fake.s') == 1; expect(M.get_by_role('button', name='You’re out')).to_be_disabled(); ok('a miss locks you out and the music carries on')
@@ -53,16 +53,16 @@ try:
     ready(); buzz(M).tap(); expect(M.get_by_label('Song')).to_be_visible(); assert '1 right' not in host.locator('#blindPanel').inner_text(); host.evaluate('''()=>{window.ticks=[];const o=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const x=o.call(this);const s=x.frequency.setValueAtTime.bind(x.frequency);x.frequency.setValueAtTime=(f,t)=>{window.ticks.push([f,performance.now()]);return s(f,t)};return x}}'''); M.get_by_label('Song').fill(song()[1]); expect(L).to_contain_text('for Marco!' , timeout=26000); ok('time runs out: what was typed still counts')
     tk = host.evaluate('window.ticks'); assert [x[0] for x in tk] == [1150, 1150, 1720] and all(900 < b[1] - a[1] < 1150 for a, b in zip(tk, tk[1:])), tk; ok('three ticks, one a second, at the end')
     fired = False
-    for _ in range(8):
+    for _ in range(11):
         if 'wins!' in L.inner_text(): break
         M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal, .awards, .spot').first).to_be_visible()
         if 'on fire' in L.inner_text() and not fired: fired = True; expect(M.get_by_text('You’re on fire!')).to_be_visible(); assert L.locator('.fire').count() == 1; host.wait_for_timeout(1200); shot(host, 13); shot(M, 14); ok('three in a row catches fire')
-    expect(L).to_contain_text('Marco wins!'); assert M.locator('.award').count() == 0; shot(host, 16); L.get_by_role('button', name='Show me').click(); expect(L.locator('.emoji')).to_be_visible(); host.wait_for_timeout(1500); shot(host, 17); one = L.locator('.title').inner_text()
+    expect(L).to_contain_text('Marco wins!'); assert M.locator('.award').count() == 0; shot(host, 16); M.get_by_role('button', name='Next award').click(); expect(L.locator('.emoji')).to_be_visible(); host.wait_for_timeout(1500); shot(host, 17); one = L.locator('.title').inner_text()
     host.wait_for_timeout(4600); assert L.locator('.title').inner_text() != one; ok('awards come one at a time, by themselves')
-    for _ in range(9):
-        if L.get_by_role('button', name='Next', exact=True).count(): L.get_by_role('button', name='Next', exact=True).click()
+    for _ in range(12):
+        if M.get_by_role('button', name='Next award').count(): M.get_by_role('button', name='Next award').click(); host.wait_for_timeout(250)
     expect(L.locator('.awards')).to_be_visible(); print(L.locator('.awards').inner_text().replace('\n', ' | ')); assert L.locator('.award').count() >= 3; expect(M.locator('.award').first).to_be_visible(); assert M.locator('.award').count() >= 1 and C.locator('.award').count() >= 1; shot(M, 11)
-    shot(host, 8); L.get_by_role('button', name='Scores and stats').click(); expect(L.locator('.stats tr')).to_have_count(3); shot(host, 12); ok('awards for everyone, then the stats table'); expect(M.get_by_text('You win!')).to_be_visible(); ok('first to ten wins')
+    shot(host, 8); expect(L.locator('.stats tr')).to_have_count(3, timeout=16000); assert not L.locator('button').count(); shot(host, 12); ok('awards for everyone, then the stats table'); expect(M.get_by_text('You win!')).to_be_visible(); ok('first to ten wins')
     C.get_by_role('button', name='Play again').click(); ready(); assert L.locator('.racer b').all_inner_texts() == ['0', '0']; ok('play again')
     host.get_by_role('button', name='End game').click(); expect(L).to_contain_text('Scan to buzz'); assert host.evaluate('fake.s') != 1; ok('ending stops the music')
     assert not errors, errors; ok('no errors in the console'); b.close()

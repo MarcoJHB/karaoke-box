@@ -92,9 +92,9 @@ test('awards: everybody gets one, no repeats, and they change between games', ()
     for (let i = 0; g.phase !== 'won' && i < 400; i += 1) { const p = names[Math.floor(Math.random() * n * 0.8)]; if (Math.random() < 0.6 || g.phase === 'reveal' && !g.players.length) right(g, p, 1 + Math.random() * 25); else if (g.phase !== 'listen' || !g.locked.has(p)) wrong(g, p); }
     if (g.phase !== 'won') continue;
     assert.equal(new Set(g.awards.map((a) => a.p)).size, n, 'one each');
-    assert.ok(g.awards.length >= Math.min(n, 1) && g.awards.length <= Math.max(6, n));
+    assert.ok(g.awards.length >= Math.min(n, 1) && g.awards.length <= Math.max(8, n));
     const titles = g.awards.map((a) => a.title); assert.equal(new Set(titles.filter((t) => t !== 'Good sport')).size, titles.filter((t) => t !== 'Good sport').length);
-    for (const a of g.awards) assert.ok(a.emoji && a.text && !/undefined|NaN|null|99\.0|Infinity/.test(a.text), a.text);
+    for (const a of g.awards) assert.ok(a.emoji && a.text && !/undefined|NaN|null|\b99\.0|Infinity|\b0 (right|times|years)/.test(a.text), a.text);
     mixes.add(titles.join());
   }
   assert.ok(mixes.size > 20);

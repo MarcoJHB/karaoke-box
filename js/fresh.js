@@ -1,5 +1,5 @@
 // Browsers can keep an old page while loading new code. If the two don't match, fetch both again once.
-export const BUILD = 'myc5t7gi';
+export const BUILD = 'myc7oe6o';
 // Fetch everything again past the browser's own cache, then start over.
 async function renew() {
   await Promise.all([location.pathname, 'js/app.js', 'js/play.js', 'js/fresh.js', 'css/app.css', 'css/play.css'].map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));
@@ -8,15 +8,16 @@ async function renew() {
 }
 // A page can stay open for days. When a newer version is out and `idle()` agrees, move to it. Once per version, so it can't go round in circles.
 let looking = false;
-export async function update(idle) {
-  if (looking || !idle()) return;
+export async function update(idle, ready) {
+  if (looking || (!ready && !idle())) return;
   looking = true;
   try {
     const r = await fetch('js/fresh.js', { cache: 'no-store' });
     const newest = r.ok && (await r.text()).match(/BUILD = '(\w+)'/)?.[1];
-    if (newest && newest !== BUILD && idle()) {
+    if (newest && newest !== BUILD) {
       const tried = `karaoke-update:${newest}`;
-      if (!sessionStorage.getItem(tried)) { sessionStorage.setItem(tried, '1'); await renew(); }
+      if (idle() && !sessionStorage.getItem(tried)) { sessionStorage.setItem(tried, '1'); await renew(); }
+      ready?.(renew); // busy right now, so let someone choose the moment
     }
   } catch { /* offline, or private mode: stay as we are */ }
   looking = false;

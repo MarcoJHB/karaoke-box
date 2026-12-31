@@ -1,7 +1,7 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=myc5t7gi';
-import { cleanLook } from './face.js?v=myc5t7gi';
-import { awards } from './awards.js?v=myc5t7gi';
+import { Game, parts, text } from './game.js?v=myc7oe6o';
+import { cleanLook } from './face.js?v=myc7oe6o';
+import { awards } from './awards.js?v=myc7oe6o';
 
 export const FIRE = 3; // right answers in a row to catch fire
 const blankStats = () => ({
@@ -119,7 +119,7 @@ export class Blind extends Game {
     this.buzzer = p;
     this.result = { points, title: got.title, artist: got.artist };
     this.phase = p.score >= this.goal ? 'won' : 'reveal';
-    if (this.phase === 'won') { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand); }
+    if (this.phase === 'won') { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand, 8, undefined, this.recent); }
   }
 
   giveUp() { this.buzzer = null; this.result = { points: 0, title: false, artist: false }; this.phase = 'reveal'; }
@@ -160,6 +160,7 @@ export class Blind extends Game {
       you: s && this.phase !== 'lobby' ? { right: s.right, wrong: s.wrong + s.blank, fastest: s.right ? s.fastest : null, average: s.right ? s.total / s.right : null, streak: s.streak, best: s.best } : null,
       song: open ? { title: this.song.title, artist: this.song.artist, year: this.song.year } : null,
       result: open ? this.result : null,
+      more: this.phase === 'won' && this.shown <= this.awards.length,
       awards: this.phase === 'won' ? this.awards.slice(0, this.shown).filter((a) => a.p === me).map(({ title, text: t, emoji }) => ({ title, text: t, emoji })) : [],
     };
   }

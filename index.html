@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
-<meta name="build" content="myc5t7gi">
+<meta name="build" content="myc7oe6o">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke Box</title>
 <meta name="description" content="Karaoke for your laptop. Any song on YouTube, with synced lyrics and a singer queue.">
@@ -12,9 +12,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=myc5t7gi">
+<link rel="stylesheet" href="css/app.css?v=myc7oe6o">
 <script src="vendor/peerjs.min.js" defer></script>
-<script type="module" src="js/app.js?v=myc5t7gi"></script>
+<script type="module" src="js/app.js?v=myc7oe6o"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -22,6 +22,7 @@
     <button data-mode="karaoke" aria-current="page"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Karaoke</button>
     <button data-mode="hitster"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="14" rx="2"/><path d="m9 6 .7-2.2a1.5 1.5 0 0 1 1.9-.9l7.6 2.5a1.5 1.5 0 0 1 1 1.9L17 17.2"/></svg>Hitster</button>
     <button data-mode="blind"><svg viewBox="0 0 24 24"><path d="M5 17a7 7 0 0 1 14 0zM3 20h18M12 10V7M9.5 7h5"/></svg>Blind Test</button>
+    <button class="update" id="update" type="button" hidden>Update ready</button>
   </nav>
   <aside class="panel side-panel game-panel" id="gamePanel" hidden></aside>
   <aside class="panel side-panel game-panel" id="blindPanel" hidden></aside>

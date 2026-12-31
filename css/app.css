@@ -306,3 +306,8 @@ summary{cursor:pointer;color:var(--dim)}
 img.face{box-sizing:border-box;border:max(2px,.09em) solid;border-radius:50%;object-fit:cover}
 .spot .face{border-width:9px}
 .names span .face,.gplayer span .face{width:2.1em;height:2.1em;vertical-align:-.7em}
+.finaleSong{position:absolute;left:0;right:0;bottom:12px;margin:0;text-align:center;font-size:15px;color:#a7a7a7;pointer-events:none}
+.finaleSong:empty{display:none}
+#update{white-space:normal;line-height:1.15;text-align:center;background:var(--green);color:#000;font-weight:700;font-size:12px;border-radius:10px;padding:10px 4px;margin-top:auto}
+#update[hidden]{display:none}
+.spot + .title + .big + .say + .small{color:var(--dim)}
