@@ -1,13 +1,13 @@
-import './fresh.js?v=mybp3glh';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybp3glh';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybp3glh';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybp3glh';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybp3glh';
-import { searchSongs } from './catalog.js?v=mybp3glh';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybp3glh';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained } from './timing.js?v=mybp3glh';
-import { Player, errorText } from './player.js?v=mybp3glh';
-import { read, write } from './store.js?v=mybp3glh';
+import './fresh.js?v=mybp9s76';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybp9s76';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybp9s76';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybp9s76';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybp9s76';
+import { searchSongs } from './catalog.js?v=mybp9s76';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybp9s76';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybp9s76';
+import { Player, errorText } from './player.js?v=mybp9s76';
+import { read, write } from './store.js?v=mybp9s76';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -48,7 +48,7 @@ let phase = 'idle';                         // idle | finding | playing | betwee
 let lyrics = null;                          // { lines, sync, id, length }
 let lyricState = 'none';                    // none | loading | ready | missing | failed
 let showLyrics = true;
-let timing = { segments: [], raw: [], duration: 0, extra: 0, offset: 0 };
+let timing = { segments: [], raw: [], duration: 0, extra: 0 };
 let results = { state: 'start', items: [], q: '' };
 let tab = queue.length ? 'queue' : 'find';
 let moved = { raw: -1, at: 0 };             // when the video last moved forward
@@ -149,7 +149,7 @@ async function play(item) {
   phase = 'finding';
   lyrics = null;
   lyricState = 'loading';
-  timing = { segments: [], raw: [], duration: 0, extra: 0, offset: 0 };
+  timing = { segments: [], raw: [], duration: 0, extra: 0 };
   showLyrics = item.kind !== 'backing';     // karaoke videos already have the words in them
   queue = queue.filter((q) => q.uid !== item.uid);
   persist();
@@ -278,7 +278,6 @@ function retime() {
   const duration = timing.duration;
   timing.segments = cleanSegments(timing.raw, duration);
   timing.extra = lyrics && lyrics.sync !== 'none' && lyrics.id !== 'own' ? unexplained(timing.segments, duration, lyrics.length) : 0;
-  timing.offset = 0;
 }
 async function loadLyrics(item, mine) {
   const prefs = songPrefs(item.videoId);
@@ -294,7 +293,7 @@ async function loadLyrics(item, mine) {
     if (mine !== turn) return;
     // Prefer the recording that is as long as the music in this video.
     const length = musicLength(cleanSegments(raw, duration), duration);
-    const best = rankMatches(records, { ...item, duration: length || item.duration })[0];
+    const best = rankMatches(trueLengths(records), { ...item, duration: length || item.duration })[0];
     if (best && best.score >= GOOD_ENOUGH) useLyrics(lyricsFromRecord(best.rec), best.rec.id, best.rec.duration);
     else useLyrics(null);
   } catch {
@@ -312,10 +311,10 @@ async function videoLength(mine) {
 }
 
 const pinned = () => songPrefs().offset !== undefined;
-const offset = () => songPrefs().offset ?? timing.offset;
+const offset = () => songPrefs().offset ?? 0;
 const songTime = (v) => toSong(timing.segments, v) - offset();
-// Extra footage we can't place: hold the lyrics until someone marks the first line.
-const holding = (v) => timing.extra > 0 && !pinned() && timing.offset === 0 && v < lyrics.lines[0].start + timing.extra;
+// The video isn't the version the lyrics were timed to: ask which line is being sung.
+const asking = () => timing.extra !== 0 && !pinned();
 
 function pin(lineStart, lag = 0) {
   setSongPrefs({ offset: round2(toSong(timing.segments, player.time - lag) - lineStart) });
@@ -326,12 +325,10 @@ function pin(lineStart, lag = 0) {
 function markNow() {
   if (phase !== 'playing' || !lyrics || lyrics.sync === 'none') return;
   const v = player.time;
-  let line = lyrics.lines[0];
-  if (!holding(v)) {
-    const t = songTime(v);
-    // Whichever line starts closest to now is the one they mean.
-    line = lyrics.lines.reduce((a, b) => (Math.abs(b.start - t) < Math.abs(a.start - t) ? b : a));
-  }
+  const t = songTime(v);
+  // Whichever line starts closest to now is the one they mean.
+  const line = asking() ? couldBe(lyrics.lines, v, timing.extra)[0]
+    : lyrics.lines.reduce((x, y) => (Math.abs(y.start - t) < Math.abs(x.start - t) ? y : x));
   pin(line.start, 0.2);
   toast('Lyrics lined up');
 }
@@ -371,9 +368,8 @@ function drawLyrics(v) {
   if (phase !== 'playing' || !showLyrics) key = 'off';
   else if (lyricState !== 'ready') key = v > 0.05 || lyricState === 'failed' ? lyricState : 'off';
   else if (lyrics.sync === 'none') key = 'plain';
-  else if (holding(v)) key = v < Math.max(0, lyrics.lines[0].start - 4) ? 'off' : 'hold';
+  else if (asking()) key = v > 0.3 ? `ask${couldBe(lyrics.lines, v, timing.extra)[0].start}` : 'off';
   else {
-    if (timing.extra > 0 && !pinned() && timing.offset === 0) timing.offset = timing.extra;
     view = screenAt(lyrics.lines, songTime(v));
     if (view.row < 0) {
       // Real seconds left, counting any talking in the video on the way.
@@ -392,9 +388,9 @@ function drawLyrics(v) {
     else if (key === 'missing') hint('No lyrics found', btn('Find or paste them', openFix));
     else if (key === 'failed') hint('The lyrics site didn’t answer', btn('Try again', () => { lyricState = 'loading'; loadLyrics(current, turn); }));
     else if (key === 'plain') { box.replaceChildren(h('p', { className: 'small', textContent: 'No timing for these. Scroll as you sing.' }), ...lyrics.lines.map((l) => h('p', { textContent: l.text }))); box.scrollTop = 0; }
-    else if (key === 'hold') {
-      drawRows(0, false);
-      box.prepend(h('div', { className: 'hint' }, 'This video has an intro. When you hear this line, press S', btn('It starts now', markNow)));
+    else if (key.startsWith('ask')) {
+      hint('This video is a different cut of the song. Click the line as you hear it.');
+      box.append(...couldBe(lyrics.lines, v, timing.extra).map((l) => h('button', { className: 'choice', textContent: l.text, onclick: () => { pin(l.start, 0.2); toast('Lyrics lined up'); } })));
     } else if (key === 'break') hint(h('span', {}, 'Singing starts in ', h('b')));
     else if (key === 'break-long') hint(h('span', {}, 'Singing starts in ', h('b')), btn('Skip ahead', () => { const at = skipTo; if (at) player.seek(at - 5); }));
     else drawRows(view.row, view.countIn);
@@ -594,13 +590,15 @@ async function runSearch() {
   if (tab === 'find') { drawList(); $('list').scrollTop = 0; }
 }
 
-function openSettings() {
-  $('key').value = settings.key;
+function openSettingsFields() {
+  $('key').value = '';
+  $('key').placeholder = settings.key ? 'Connected. Paste a new key to replace it' : 'Paste it here';
+  $('forget').hidden = !settings.key;
   $('autoNext').checked = settings.autoNext;
   $('under').checked = settings.under;
   $('siteOrigin').textContent = `${location.origin}/*`;
-  $('settingsDlg').showModal();
 }
+function openSettings() { openSettingsFields(); $('settingsDlg').showModal(); }
 
 /* Wiring */
 const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -663,7 +661,7 @@ $('video').addEventListener('dblclick', () => { clearTimeout(clicks); toggleFull
 document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
   setSongPrefs({ offset: round2(offset() + Number(b.dataset.nudge)) }); drawOffset();
 }));
-$('resetOffset').addEventListener('click', () => { setSongPrefs({ offset: undefined }); timing.offset = 0; drawnKey = ''; drawOffset(); });
+$('resetOffset').addEventListener('click', () => { setSongPrefs({ offset: undefined }); drawnKey = ''; drawOffset(); });
 $('lyricSearch').addEventListener('submit', (e) => { e.preventDefault(); findVersions(); });
 $('videoForm').addEventListener('submit', (e) => { e.preventDefault(); useLink($('vlink').value); });
 $('useOwn').addEventListener('click', () => {
@@ -677,9 +675,10 @@ $('useOwn').addEventListener('click', () => {
 
 const setUnder = () => { $('stage').classList.toggle('under', settings.under); drawnKey = ''; };
 $('openSettings').addEventListener('click', openSettings);
+$('forget').addEventListener('click', () => { settings.key = ''; saveSettings(); openSettingsFields(); toast('Key removed from this browser'); });
 $('settingsForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  settings.key = $('key').value.trim();
+  settings.key = $('key').value.trim() || settings.key;
   settings.autoNext = $('autoNext').checked;
   settings.under = $('under').checked;
   saveSettings();

@@ -17,11 +17,11 @@ In Chrome or Edge, use "Install" in the address bar to get it as an app.
 
 ## Lyric timing
 
-Lyrics are timed to the album recording, but music videos often add footage. The app uses [SponsorBlock](https://sponsor.ajay.app) data to know which parts of a video aren't music. When nobody has marked a video and it is longer than the song, the first line waits on screen until you press S as it is sung.
+Lyrics are timed to the album recording, but music videos often add footage. The app uses [SponsorBlock](https://sponsor.ajay.app) data to know which parts of a video aren't music. When a video is a different cut that nobody has marked, the app shows a few lines and asks you to click the one you hear. It only asks once per video.
 
 ## Connect YouTube search (optional)
 
-Without a key, videos come from TheAudioDB and Wikidata, which cover most well-known songs. A free YouTube key adds everything else, and No vocals versions. Settings in the app has the steps. The key stays in your browser and is not in this repo.
+Without a key, videos come from TheAudioDB and Wikidata, which cover most well-known songs. A free YouTube key adds everything else, and No vocals versions. Settings in the app has the steps. The key stays in your browser and is never in this repo. Limit it to your site's address and to YouTube Data API v3, so it is useless to anyone else.
 
 ## Good to know
 
@@ -38,7 +38,7 @@ Without a key, videos come from TheAudioDB and Wikidata, which cover most well-k
 | Left / Right | Back or forward 5 seconds |
 | N | Next song |
 | F | Full screen |
-| S | The next line starts now |
+| S | The next line starts now (or the first line, when the app asks) |
 | Up / Down | Lyrics a bit sooner or later |
 | C | Show or hide lyrics |
 | L | Fix lyrics or change the video |

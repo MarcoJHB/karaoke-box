@@ -28,7 +28,7 @@ def rec(i, track, artist, first=8, **k):
     lrc = '\n'.join(f'[00:{first + n * 3:02d}.00]{t}' for n, t in enumerate(lines)) + '\n[01:30.00]One more after the solo'
     return {**dict(id=i, name=track, trackName=track, artistName=artist, albumName='', duration=200, instrumental=False,
                 hasWordSync=False, plainLyrics='\n'.join(lines), syncedLyrics=lrc, lyricsfile=None), **k}
-RECS = [rec(1, 'Test Song', 'The Testers'), rec(2, 'Test Song', 'Other People'), rec(3, 'Short One', 'The Testers', 1, duration=4),
+RECS = [rec(1, 'Test Song', 'The Testers'), rec(2, 'Test Song', 'Other People'), rec(3, 'Short One', 'The Testers', 1, duration=4, syncedLyrics='[00:01.00]Made up Short One'),
         rec(4, 'Untimed Tune', 'The Testers', syncedLyrics=None), rec(5, 'Intro Known', 'The Testers', duration=180), rec(6, 'Intro Unknown', 'The Testers', duration=180)]
 TITLES = {'testsong001': 'The Testers - Test Song (Official Video)', 'shortsong01': 'The Testers - Short One',
           'blocked0001': 'The Testers - Blocked', 'nolyrics001': 'Nobody - Zzyzx Qwfp', 'untimed0001': 'The Testers - Untimed Tune',
@@ -143,12 +143,12 @@ with sync_playwright() as p:
     seek(8.5); expect(page.locator('#lyrics .line')).to_have_count(0); expect(ly).to_contain_text('Singing starts in')
     seek(23.3); expect(page.locator('#lyrics .line').first).to_contain_text('line 0'); ps = page.locator('#lyrics .w').first.evaluate("e=>parseFloat(e.style.getPropertyValue('--p'))"); assert ps > 0; ok('known intro: lyrics wait for the music')
     find('intro unknown'); play_now('Intro Unknown'); playing('introunkno1'); page.wait_for_timeout(500)
-    seek(9); expect(ly).to_contain_text('press S'); ps = page.locator('#lyrics .w').first.evaluate("e=>parseFloat(e.style.getPropertyValue('--p'))||0"); assert not ps; shot('5-hold')
-    seek(17); page.evaluate('document.activeElement.blur()'); page.keyboard.press('s'); expect(ly).not_to_contain_text('press S'); seek(20.3)
-    expect(page.locator('#lyrics .line').first).to_contain_text('line 1'); ok('unknown intro: one tap lines it up')
-    page.locator('#restart').click(); page.wait_for_timeout(200); seek(17.2); expect(page.locator('#lyrics .line').first).to_contain_text('line 0'); ok('the tap is remembered')
-    page.locator('#openLyrics').click(); btn('Automatic').click(); page.locator('#lyricsDlg [data-close]').click(); seek(9); expect(ly).to_contain_text('press S')
-    seek(29.2); expect(page.locator('#lyrics .line').first).to_contain_text('line 0'); ok('with no tap, lyrics still start by the latest possible moment')
+    seek(9); expect(ly).to_contain_text('Click the line as you hear it'); expect(page.locator('.choice')).to_have_count(4); shot('5-ask')
+    seek(20); page.locator('.choice', has_text='line 1').click(); expect(ly).not_to_contain_text('Click the line'); page.wait_for_timeout(200)
+    expect(page.locator('#lyrics .line').first).to_contain_text('line 1'); ok('different cut: click the line you hear and it lines up')
+    page.locator('#restart').click(); page.wait_for_timeout(200); seek(17.2); expect(page.locator('#lyrics .line').first).to_contain_text('line 0'); ok('the click is remembered')
+    page.locator('#openLyrics').click(); btn('Automatic').click(); page.locator('#lyricsDlg [data-close]').click(); seek(11); expect(page.locator('.choice')).to_have_count(4)
+    page.evaluate('document.activeElement.blur()'); page.keyboard.press('s'); expect(page.locator('#lyrics .line').first).to_contain_text('line 0'); ok('S picks the first line')
 
     find('test so'); play_now('Test Song'); playing('testsong001'); seek(30)
     page.locator('#openLyrics').click(); expect(page.locator('#versions button')).to_have_count(2)
@@ -185,6 +185,7 @@ with sync_playwright() as p:
 
     page.get_by_text('No vocals', exact=True).click(); expect(page.locator('#settingsDlg')).to_be_visible(); shot('9-settings')
     page.fill('#key', 'goodkey'); btn('Save').click()
+    page.locator('#openSettings').click(); assert page.input_value('#key') == '' and 'goodkey' not in page.content(); btn('Save').click(); assert page.evaluate("JSON.parse(localStorage['karaoke-box:settings']).key") == 'goodkey'; ok('a saved key is never shown again')
     find('test so'); page.get_by_text('No vocals', exact=True).click(); play_now('Test Song'); playing('karaoke0001'); seek(9); expect(page.locator('#lyrics .line')).to_have_count(0); ok('no vocals finds a karaoke video and leaves its own lyrics alone')
     page.get_by_text('Music video', exact=True).click(); find('obscure'); play_now('Obscure Song'); until("fake.s===1&&fake.id!=='karaoke0001'"); assert any('Obscure Song' in x for x in state['yt']); ok('with a key, any song is searched on YouTube')
 
@@ -202,6 +203,7 @@ with sync_playwright() as p:
         assert page.evaluate("[...document.querySelectorAll('#lyrics .line')].every(l=>l.scrollWidth<=l.clientWidth+1)"), (w, hh)
         shot(f'w{w}')
     ok('fits small and large screens')
+    evil = ctx.new_page(); evil.route('**/evil.html', lambda r: r.fulfill(content_type='text/html', body=f'<iframe src="{URL}"></iframe>')); evil.goto(URL + 'evil.html'); evil.wait_for_timeout(800); assert evil.frames[1].locator('body').inner_text().strip() == ''; evil.close(); ok('other sites cannot embed the app')
     assert not errors, errors; ok('no errors in the console')
     b.close()
 print(f'{passed} checks passed')

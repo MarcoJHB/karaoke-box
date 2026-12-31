@@ -1,6 +1,6 @@
 // Turns lyric files into timed lines, and answers "what should be on screen at time t?"
 // All times are in seconds. No DOM in here, so it can be tested in Node.
-import { load as loadYaml, FAILSAFE_SCHEMA } from '../vendor/js-yaml.mjs?v=mybp3glh';
+import { load as loadYaml, FAILSAFE_SCHEMA } from '../vendor/js-yaml.mjs?v=mybp9s76';
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ');
 const STAMP = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
@@ -88,15 +88,18 @@ export function parseLrc(source) {
 }
 
 export function parseLyricsFile(source) {
+  // Anyone can upload lyrics, so refuse oversized files and values that aren't plain text.
+  if (String(source).length > 400000) return { lines: [], sync: 'line' };
+  const str = (v) => (typeof v === 'string' ? v : '');
   const doc = loadYaml(source, { schema: FAILSAFE_SCHEMA });
-  const ms = (v) => (v === undefined || v === '' || v === null ? undefined : Number(v) / 1000);
+  const ms = (v) => (str(v) === '' ? undefined : Number(v) / 1000);
   let wordSync = false;
   const raw = (Array.isArray(doc?.lines) ? doc.lines : []).map((l) => {
     const words = (Array.isArray(l.words) ? l.words : [])
-      .map((w) => ({ text: String(w.text ?? ''), start: ms(w.start_ms), end: ms(w.end_ms) }))
+      .map((w) => ({ text: str(w.text), start: ms(w.start_ms), end: ms(w.end_ms) }))
       .filter((w) => w.text.trim() && Number.isFinite(w.start));
     if (words.length) wordSync = true;
-    return { text: String(l.text ?? ''), start: ms(l.start_ms), end: ms(l.end_ms), words };
+    return { text: str(l.text), start: ms(l.start_ms), end: ms(l.end_ms), words };
   });
   return { lines: finish(raw), sync: wordSync ? 'word' : 'line' };
 }

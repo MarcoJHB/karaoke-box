@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseLrc, parseLyricsFile, lyricsFromRecord, lyricsFromText, screenAt, progress } from '../js/lyrics.js';
 import { parseTitle, rankMatches, similarity } from '../js/match.js';
 import { videoIdFrom, parseDuration, unescapeHtml } from '../js/youtube.js';
-import { cleanSegments, musicLength, toSong, toVideo, unexplained } from '../js/timing.js';
+import { cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from '../js/timing.js';
 import { plainTitle, tidy, originalsFirst } from '../js/catalog.js';
 import { isSameSong } from '../js/findvideo.js';
 import { makeClock } from '../js/player.js';
@@ -69,6 +69,8 @@ test('knows when it cannot place the intro', () => {
   assert.equal(unexplained([], 151, 149), 0);
   assert.equal(unexplained([{ from: 0, to: 11 }], 175, 149), 0);
   assert.equal(unexplained([], 0, 149), 0);
+  assert.equal(unexplained([], 203, 246), -43);
+  assert.equal(unexplained([], 145, 149), 0);
 });
 test('search results: clean names, no repeats, no tribute acts', () => {
   assert.equal(plainTitle('Dancing Queen (Remastered 2011)'), 'Dancing Queen');
@@ -141,4 +143,24 @@ test('originals rank above remixes and live takes', () => {
   const list = ['Alors On Danse (DubDogz Remix)', 'Alors on danse', 'Live and Let Die', 'Live Forever'].map((track) => ({ track }));
   assert.deepEqual(originalsFirst(list, 'alors').map((s) => s.track), ['Alors on danse', 'Live and Let Die', 'Live Forever', 'Alors On Danse (DubDogz Remix)']);
   assert.equal(originalsFirst(list, 'alors on danse remix')[0].track, list[0].track);
+});
+test('copied timings are traced back to the version they fit', () => {
+  const lrc = (first, last) => `[00:${first}.30]a\n[00:28.60]b\n[00:36.40]c\n[0${last}.00]d\n[04:00.00]`;
+  const recs = [203, 203, 246, 246, 246, 136].map((duration) => ({ duration, syncedLyrics: lrc(24, '2:00') }));
+  assert.deepEqual(trueLengths(recs).map((r) => r.duration), [246, 246, 246, 246, 246, 246]);
+  const own = { duration: 203, syncedLyrics: '[00:12.40]a\n[00:16.70]b\n[00:24.50]c' };
+  assert.equal(trueLengths([...recs, own]).at(-1).duration, 203);
+  assert.equal(trueLengths([{ duration: 99 }])[0].duration, 99);
+});
+test('offers the lines you could be hearing', () => {
+  const lines = [24, 28, 36, 40, 47, 52, 60].map((start) => ({ start }));
+  assert.deepEqual(couldBe(lines, 13, -43).map((l) => l.start), [24, 28, 36, 40]);
+  assert.deepEqual(couldBe(lines, 42, 10).map((l) => l.start), [28, 36, 40, 47]);
+  assert.equal(couldBe(lines, 500, 10).length, 4);
+});
+test('hostile lyric files are ignored quickly', () => {
+  const bomb = `a: &a [x,x,x,x,x,x,x,x,x]\n${'bcdefghi'.split('').map((c, i) => `${c}: &${c} [${Array(9).fill(`*${'abcdefgh'[i]}`)}]`).join('\n')}\nlines:\n- text: *i\n  start_ms: '1'\n`;
+  const t = Date.now();
+  assert.equal(parseLyricsFile(bomb).lines.length, 0);
+  assert.ok(Date.now() - t < 500);
 });
