@@ -1,9 +1,9 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=mybt05js';
-import { SONGS } from './songs.js?v=mybt05js';
-import { openRoom, newCode } from './link.js?v=mybt05js';
-import { read, write } from './store.js?v=mybt05js';
-import { qr, joinUrl as urlFor } from './qr.js?v=mybt05js';
+import { Game } from './game.js?v=mybu0r7h';
+import { SONGS } from './songs.js?v=mybu0r7h';
+import { openRoom, newCode } from './link.js?v=mybu0r7h';
+import { read, write } from './store.js?v=mybu0r7h';
+import { qr, joinUrl as urlFor } from './qr.js?v=mybu0r7h';
 
 export function setupHitster({ h, icon, toast, engine }) {
   const $ = (id) => document.getElementById(id);

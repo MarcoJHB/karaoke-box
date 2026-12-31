@@ -51,11 +51,12 @@ input[type=range]:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:8px;align-items:center}
 .chips{display:flex;gap:6px;flex:none}
 .chips input{position:absolute;opacity:0;pointer-events:none}
-.chips span{display:block;padding:6px 12px;border-radius:99px;background:var(--hover);cursor:pointer;font-weight:500}
+.chips span{display:block;padding:6px 10px;border-radius:99px;background:var(--hover);cursor:pointer;font-weight:500}
 .chips span:hover{background:#3a3a3a}
 .chips input:checked+span{background:#fff;color:#000}
 .chips input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
 .singer{flex:1;width:0;padding:6px 10px!important}
+input[list]::-webkit-calendar-picker-indicator{display:none!important}
 nav{display:flex;align-items:center}
 nav [role=tab]{background:none;color:var(--dim);padding:6px 8px}
 nav [role=tab]:hover,nav [role=tab][aria-selected=true]{color:var(--text)}

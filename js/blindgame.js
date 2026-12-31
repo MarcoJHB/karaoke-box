@@ -1,5 +1,5 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=mybt05js';
+import { Game, parts, text } from './game.js?v=mybu0r7h';
 
 export class Blind extends Game {
   constructor(songs, options = {}) { super(songs, options); this.clear(); }

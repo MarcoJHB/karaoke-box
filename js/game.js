@@ -1,5 +1,5 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { fold } from './match.js?v=mybt05js';
+import { fold } from './match.js?v=mybu0r7h';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;

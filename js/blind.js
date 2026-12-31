@@ -1,10 +1,10 @@
 // The laptop's side of the buzzer blind test.
-import { Blind } from './blindgame.js?v=mybt05js';
-import { SONGS } from './songs.js?v=mybt05js';
-import { openRoom, newCode } from './link.js?v=mybt05js';
-import { qr, joinUrl } from './qr.js?v=mybt05js';
-import { SOUNDS, playSound } from './sounds.js?v=mybt05js';
-import { read, write } from './store.js?v=mybt05js';
+import { Blind } from './blindgame.js?v=mybu0r7h';
+import { SONGS } from './songs.js?v=mybu0r7h';
+import { openRoom, newCode } from './link.js?v=mybu0r7h';
+import { qr, joinUrl } from './qr.js?v=mybu0r7h';
+import { SOUNDS, playSound } from './sounds.js?v=mybu0r7h';
+import { read, write } from './store.js?v=mybu0r7h';
 
 const LISTEN = 45; // seconds of music before a song is given up
 const ANSWER = 20;
