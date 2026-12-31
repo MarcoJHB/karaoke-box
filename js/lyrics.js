@@ -1,6 +1,6 @@
 // Turns lyric files into timed lines, and answers "what should be on screen at time t?"
 // All times are in seconds. No DOM in here, so it can be tested in Node.
-import { load as loadYaml, FAILSAFE_SCHEMA } from '../vendor/js-yaml.mjs?v=mybsv5vr';
+import { load as loadYaml, FAILSAFE_SCHEMA } from '../vendor/js-yaml.mjs?v=mybt05js';
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ');
 const STAMP = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;

@@ -135,9 +135,8 @@ with sync_playwright() as p:
     t = fake('t'); page.keyboard.press('ArrowRight'); assert fake('t') > t + 4
     page.keyboard.press('c'); seek(12); expect(ly).to_have_text(''); page.keyboard.press('c'); expect(ly).to_contain_text('line 1')
     page.evaluate('document.activeElement.blur()'); [page.keyboard.press('ArrowDown') for _ in range(4)]; assert page.evaluate("JSON.parse(localStorage['karaoke-box:songs']).testsong001.offset") == 1; btn('Lyrics sooner').click(click_count=1); assert page.evaluate("JSON.parse(localStorage['karaoke-box:songs']).testsong001.offset") == .75; page.evaluate('document.activeElement.blur()'); page.keyboard.press('ArrowUp'); page.keyboard.press('ArrowUp'); page.keyboard.press('ArrowUp'); ok('pause and keyboard shortcuts')
-    page.select_option('#tempo', '1.25'); assert fake('r') == 1.25; page.select_option('#tempo', '1')
     page.evaluate("(()=>{const v=document.querySelector('#volume');v.value=40;v.dispatchEvent(new Event('input'))})()"); assert fake('vol') == 40
-    page.evaluate("(()=>{const v=document.querySelector('#seek');v.value=500;v.dispatchEvent(new Event('input'));v.dispatchEvent(new Event('change'))})()"); assert abs(fake('t') - 100) < 1; ok('speed, volume and seek')
+    page.evaluate("(()=>{const v=document.querySelector('#seek');v.value=500;v.dispatchEvent(new Event('input'));v.dispatchEvent(new Event('change'))})()"); assert abs(fake('t') - 100) < 1; ok('volume and seek')
 
     find('intro known'); play_now('Intro Known'); playing('introknown1'); page.wait_for_timeout(500)
     seek(8.5); expect(page.locator('#lyrics .line')).to_have_count(0); expect(ly).to_contain_text('Singing starts in')
@@ -191,6 +190,13 @@ with sync_playwright() as p:
     btn('Vocals').click(); playing('karaoke0001'); expect(btn('Vocals')).to_have_attribute('aria-pressed', 'false'); page.evaluate('document.activeElement.blur()'); page.keyboard.press('v'); playing('testsong001'); expect(btn('Vocals')).to_have_attribute('aria-pressed', 'true'); ok('vocals off swaps to a karaoke version, and back')
     find('obscure'); play_now('Obscure Song'); until("fake.s===1&&fake.id!=='karaoke0001'"); assert any('Obscure Song' in x for x in state['yt']); ok('with a key, any song is searched on YouTube')
 
+    while page.locator('#queueCount').inner_text(): btn('Next song').click(); page.wait_for_timeout(200)
+    btn('Next song').click(); expect(page.get_by_text('Who’s up first?')).to_be_visible()
+    sh = btn('Shuffle popular songs'); expect(sh).to_have_attribute('aria-pressed', 'false'); sh.click(); until('fake.s===1'); one = fake('id'); expect(sh).to_have_attribute('aria-pressed', 'true'); assert one not in TITLES; shot('12-shuffle')
+    fake('seekTo(199.9)'); until(f"fake.id&&fake.id!=='{one}'&&fake.s===1"); two = fake('id'); btn('Next song').click(); until(f"fake.id&&fake.id!=='{two}'&&fake.s===1"); ok('shuffle keeps random hits coming')
+    find('test so'); queue_up('Test Song'); fake('seekTo(199.9)'); expect(page.locator('#left')).to_contain_text('Starts in'); btn('Next song').click(); playing('testsong001'); ok('the queue goes before shuffle')
+    fake('o.events.onError({data:150})'); expect(page.get_by_text('This video won’t play')).to_be_visible(); btn('Next song').click(); until("fake.s===1&&fake.id!=='testsong001'"); bad = fake('id'); fake('o.events.onError({data:150})'); until(f"fake.s===1&&fake.id!=='{bad}'"); ok('a shuffled song that won’t play is skipped')
+    sh.click(); expect(sh).to_have_attribute('aria-pressed', 'false'); fake('seekTo(199.9)'); expect(page.get_by_text('Who’s up first?')).to_be_visible(); ok('shuffle off stops after the song')
     find('testers', 6); play_now('Test Song'); play_now('Short One'); page.wait_for_timeout(900); assert fake('id') in ('shortsong01', None); assert 'Test Song' not in ly.inner_text(); ok('switching fast keeps the right song')
     page.evaluate("localStorage.removeItem('karaoke-box:songs')"); page.reload(); find('testers', 6); play_now('Test Song'); playing('testsong001')
     page.locator('#full').click(); page.wait_for_timeout(300); page.mouse.move(700, 300); seek(12); page.wait_for_timeout(2700); assert page.evaluate('!!document.fullscreenElement'); shot('10-full')

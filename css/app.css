@@ -19,6 +19,8 @@ button.text:hover:not(:disabled){color:var(--text)}
 button.text[aria-pressed=true]{color:var(--green)}
 button.icon{background:none;color:var(--dim);padding:6px;display:grid;place-items:center}
 button.icon:hover:not(:disabled){color:var(--text)}
+button.icon[aria-pressed=true]{color:var(--green)}
+button.icon[aria-pressed=true]:hover:not(:disabled){color:#5bf08f}
 button.round{width:36px;height:36px;padding:0;background:#fff;color:#000;display:grid;place-items:center}
 button.round:hover:not(:disabled){background:#fff;transform:scale(1.05)}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -213,8 +215,6 @@ nav b{color:var(--green)}
 .seek{display:grid;grid-template-columns:38px 1fr 38px;gap:8px;align-items:center;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 .seek span:first-child{text-align:right}
 .right{display:flex;gap:4px;align-items:center;justify-content:flex-end;min-width:0}
-.right select{padding:4px;background:none;color:var(--dim)}
-.right option{background:var(--raise)}
 .right input{width:80px}
 
 .app:fullscreen{background:#000;padding:0;gap:0;grid-template:minmax(0,1fr)/minmax(0,1fr)}

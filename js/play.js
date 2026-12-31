@@ -1,5 +1,5 @@
-import './fresh.js?v=mybsv5vr';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybsv5vr';
+import './fresh.js?v=mybt05js';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybt05js';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

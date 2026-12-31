@@ -13,7 +13,7 @@ In Chrome or Edge, use "Install" in the address bar to get it as an app.
 - Lines lyrics up with music videos that have intros or skits
 - Keeps a queue with a name for each singer, and announces who is next
 - Lets you fix timing, swap lyrics, paste your own, or change the video. It remembers your fixes
-- Speeds, full screen, and a list of songs you have sung
+- Shuffle for random popular songs, full screen, and a list of songs you have sung
 
 ## Hitster mode
 
@@ -56,6 +56,7 @@ Without a key, videos come from TheAudioDB and Wikidata, which cover most well-k
 | F | Full screen |
 | S | The next line starts now (or the first line, when the app asks) |
 | Up / Down | Lyrics a bit sooner or later |
+| R | Shuffle on or off |
 | V | Vocals on or off (swaps to a karaoke version) |
 | C | Show or hide lyrics |
 | L | Fix lyrics or change the video |

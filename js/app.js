@@ -1,16 +1,17 @@
-import './fresh.js?v=mybsv5vr';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybsv5vr';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybsv5vr';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybsv5vr';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybsv5vr';
-import { searchSongs } from './catalog.js?v=mybsv5vr';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybsv5vr';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybsv5vr';
-import { KNOWN } from './known.js?v=mybsv5vr';
-import { setupBlind } from './blind.js?v=mybsv5vr';
-import { setupHitster } from './hitster.js?v=mybsv5vr';
-import { Player, errorText } from './player.js?v=mybsv5vr';
-import { read, write } from './store.js?v=mybsv5vr';
+import './fresh.js?v=mybt05js';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybt05js';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybt05js';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybt05js';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybt05js';
+import { searchSongs } from './catalog.js?v=mybt05js';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybt05js';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybt05js';
+import { KNOWN } from './known.js?v=mybt05js';
+import { setupBlind } from './blind.js?v=mybt05js';
+import { setupHitster } from './hitster.js?v=mybt05js';
+import { Player, errorText } from './player.js?v=mybt05js';
+import { SONGS } from './songs.js?v=mybt05js';
+import { read, write } from './store.js?v=mybt05js';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -42,7 +43,7 @@ const clock = (s) => {
 };
 const round2 = (n) => Math.round(n * 100) / 100;
 
-const settings = { key: '', autoNext: true, volume: 100, singer: '', under: false, ...read('settings', {}) };
+const settings = { key: '', autoNext: true, volume: 100, singer: '', under: false, shuffle: false, ...read('settings', {}) };
 const saved = read('songs', {});            // per video: { offset, lyricsId, own }
 if (saved.br2IbQW1BRo?.offset === 10.89) delete saved.br2IbQW1BRo.offset; // an early version saved this one wrong
 let queue = read('queue', []);
@@ -58,6 +59,7 @@ let tab = queue.length ? 'queue' : 'find';
 let moved = { raw: -1, at: 0 };             // when the video last moved forward
 let turn = 0;                               // goes up with each song, so late answers get dropped
 let countdown = null;
+let misfires = 0;                           // shuffled songs in a row that wouldn't play
 let guest = null;                           // set while a game borrows the player: { playing, ended, failed, hidden, from }
 
 const persist = () => write('queue', current && !guest && phase !== 'idle' && phase !== 'between' ? [current, ...queue] : queue);
@@ -90,8 +92,8 @@ const player = new Player($('video'), {
     if (s === 0) { if (guest) guest.ended(); else finishSong(); return; }
     setPlayIcon(s === 1 || s === 3);
     if (s === 1 || s === 2) $('frame').classList.toggle('halted', s === 2);
-    if (s === 1) guest?.playing();
-    if (s === 1) { player.setRate(Number($('tempo').value)); stayAwake(); }
+    if (s === 1) { misfires = 0; guest?.playing(); }
+    if (s === 1) stayAwake();
   },
   error(code) { if (phase === 'playing') fail('This video won’t play', errorText(code)); },
   blocked() { toast('Your browser paused the video. Press play to start.'); },
@@ -160,7 +162,6 @@ async function play(item, forGame = false) {
   showLyrics = item.kind !== 'backing' && !guest?.hidden;     // karaoke videos already have the words in them
   queue = queue.filter((q) => q.uid !== item.uid);
   persist();
-  $('tempo').value = '1';
   if ($('lyricsDlg').open) $('lyricsDlg').close();
   if (!item.videoId) {
     card(item.thumb && h('img', { src: item.thumb, alt: '' }), big(item.track), sub('Finding the video'));
@@ -222,6 +223,7 @@ function noVideo() {
 }
 function fail(title, text) {
   if (guest) { turn += 1; player.stop(); guest.failed(); return; }
+  if (current.shuffled && settings.shuffle && !queue.length && (misfires += 1) < 4) { playRandom(); return; }
   phase = 'failed';
   player.stop();
   letSleep();
@@ -235,6 +237,15 @@ function finishSong() {
   book = [{ ...current, times: (was?.times || 0) + 1 }, ...book.filter((b) => b !== was)].slice(0, 300);
   write('book', book);
   endSong();
+  if (!queue.length && settings.shuffle) playRandom();
+}
+// A random hit, not one that came up recently.
+function playRandom() {
+  const recent = read('shuffled', []);
+  const pool = SONGS.filter((x) => !recent.includes(x.id));
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  write('shuffled', [...recent, pick.id].slice(-250));
+  play({ uid: uid(), videoId: pick.id, title: pick.title, artist: pick.artist, track: pick.title, thumb: thumb(pick.id), duration: 0, kind: 'video', singer: '', shuffled: true });
 }
 function endSong() {
   turn += 1;
@@ -562,10 +573,12 @@ function move(i, by) {
 const fill = (el) => el.style.setProperty('--v', `${((el.value - el.min) / (el.max - el.min)) * 100}%`);
 function drawControls() {
   const on = phase === 'playing';
-  for (const id of ['restart', 'seek', 'tempo', 'lyricsOn', 'sooner', 'later']) $(id).disabled = !on;
-  $('play').disabled = !on && !queue.length;
+  for (const id of ['restart', 'seek', 'lyricsOn', 'sooner', 'later']) $(id).disabled = !on;
+  $('shuffle').disabled = !!guest;
+  $('shuffle').setAttribute('aria-pressed', settings.shuffle);
+  $('play').disabled = !on && !queue.length && !settings.shuffle;
   $('openLyrics').disabled = !current;
-  $('skip').disabled = !on && !queue.length;
+  $('skip').disabled = !on && !queue.length && !settings.shuffle;
   $('vocals').disabled = !on || !!guest;
   $('vocals').setAttribute('aria-pressed', on && current.kind !== 'backing');
   $('lyricsOn').setAttribute('aria-pressed', on && showLyrics);
@@ -645,8 +658,18 @@ tabs.forEach((b, i) => {
   });
 });
 
-const togglePlay = () => { if (phase === 'playing' && player.p) player.toggle(); else if (queue.length && phase !== 'playing' && !guest) play(queue[0]); };
-const next = () => { if (guest) return; if (queue.length) play(queue[0]); else if (phase === 'playing') endSong(); };
+const togglePlay = () => { if (phase === 'playing' && player.p) player.toggle(); else if (phase === 'playing' || phase === 'finding' || guest) return; else if (queue.length) play(queue[0]); else if (settings.shuffle) playRandom(); };
+const next = () => { if (guest) return; if (queue.length) play(queue[0]); else if (settings.shuffle) playRandom(); else if (phase === 'playing') endSong(); };
+function toggleShuffle() {
+  if (guest) return;
+  settings.shuffle = !settings.shuffle;
+  saveSettings();
+  drawControls();
+  if (!settings.shuffle) toast('Shuffle is off');
+  else if (phase === 'idle' || (phase === 'failed' && !queue.length)) playRandom();
+  else toast(queue.length ? 'Shuffle is on. Popular songs play when the queue runs out.' : 'Shuffle is on. A popular song plays next.');
+}
+$('shuffle').addEventListener('click', toggleShuffle);
 $('play').addEventListener('click', togglePlay);
 $('restart').addEventListener('click', () => { if (player.p) player.seek(0); });
 $('skip').addEventListener('click', next);
@@ -657,7 +680,6 @@ $('volume').value = settings.volume;
 fill($('volume'));
 player.volume = settings.volume;
 $('volume').addEventListener('input', () => { settings.volume = Number($('volume').value); fill($('volume')); player.setVolume(settings.volume); saveSettings(); });
-$('tempo').addEventListener('change', () => player.setRate(Number($('tempo').value)));
 // YouTube has one volume for the whole song, so turning the singer off means swapping to a karaoke version.
 let swapping = false;
 async function toggleVocals() {
@@ -750,7 +772,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key.startsWith('Arrow') && e.target.closest('input')) return;
   const live = phase === 'playing' && player.p;
   const act = {
-    ' ': togglePlay, f: toggleFull, n: next, s: markNow, c: toggleLyrics, v: toggleVocals, l: openFix, '/': () => $('q').focus(),
+    ' ': togglePlay, f: toggleFull, n: next, s: markNow, c: toggleLyrics, v: toggleVocals, r: toggleShuffle, l: openFix, '/': () => $('q').focus(),
     ArrowUp: () => nudge(-0.25), ArrowDown: () => nudge(0.25),
     ArrowLeft: () => live && player.seek(player.time - 5), ArrowRight: () => live && player.seek(player.time + 5),
   }[e.key.length === 1 ? e.key.toLowerCase() : e.key];

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="mybsv5vr">
+<meta name="build" content="mybt05js">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke Box</title>
 <meta name="description" content="Karaoke for your laptop. Any song on YouTube, with synced lyrics and a singer queue.">
@@ -11,9 +11,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=mybsv5vr">
+<link rel="stylesheet" href="css/app.css?v=mybt05js">
 <script src="vendor/peerjs.min.js" defer></script>
-<script type="module" src="js/app.js?v=mybsv5vr"></script>
+<script type="module" src="js/app.js?v=mybt05js"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -75,7 +75,7 @@
       <button id="lyricsOn" class="text" aria-pressed="true" title="Show or hide lyrics (C)">Lyrics</button>
       <button id="later" class="icon" aria-label="Lyrics later" title="Lyrics later (Down arrow)"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
       <button id="openLyrics" class="text" title="Fix lyrics or change the video (L)">Fix</button>
-      <select id="tempo" aria-label="Speed" title="Speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option></select>
+      <button id="shuffle" class="icon" aria-pressed="false" aria-label="Shuffle popular songs" title="Shuffle popular songs (R)"><svg viewBox="0 0 24 24"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.7 0 2.9-1.2 3.9-2.7M13.6 9.7c1-1.5 2.2-2.7 3.9-2.7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button>
       <input id="volume" type="range" min="0" max="100" aria-label="Volume" title="Volume">
       <button id="full" class="icon" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
