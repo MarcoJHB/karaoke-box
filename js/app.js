@@ -1,13 +1,14 @@
-import './fresh.js?v=mybp9s76';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybp9s76';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybp9s76';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybp9s76';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybp9s76';
-import { searchSongs } from './catalog.js?v=mybp9s76';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybp9s76';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybp9s76';
-import { Player, errorText } from './player.js?v=mybp9s76';
-import { read, write } from './store.js?v=mybp9s76';
+import './fresh.js?v=mybpd9i5';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybpd9i5';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybpd9i5';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybpd9i5';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybpd9i5';
+import { searchSongs } from './catalog.js?v=mybpd9i5';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybpd9i5';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybpd9i5';
+import { KNOWN } from './known.js?v=mybpd9i5';
+import { Player, errorText } from './player.js?v=mybpd9i5';
+import { read, write } from './store.js?v=mybpd9i5';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -41,6 +42,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 const settings = { key: '', autoNext: true, volume: 100, singer: '', under: false, ...read('settings', {}) };
 const saved = read('songs', {});            // per video: { offset, lyricsId, own }
+if (saved.br2IbQW1BRo?.offset === 10.89) delete saved.br2IbQW1BRo.offset; // an early version saved this one wrong
 let queue = read('queue', []);
 let book = read('book', []);
 let current = null;
@@ -310,11 +312,13 @@ async function videoLength(mine) {
   return 0;
 }
 
+// Checked against the lyrics from LRCLIB only, so it can't apply to words someone pasted in.
+const knownOffset = () => (lyrics?.id === 'own' ? undefined : KNOWN[current?.videoId]);
 const pinned = () => songPrefs().offset !== undefined;
-const offset = () => songPrefs().offset ?? 0;
+const offset = () => songPrefs().offset ?? knownOffset() ?? 0;
 const songTime = (v) => toSong(timing.segments, v) - offset();
 // The video isn't the version the lyrics were timed to: ask which line is being sung.
-const asking = () => timing.extra !== 0 && !pinned();
+const asking = () => timing.extra !== 0 && !pinned() && knownOffset() === undefined;
 
 function pin(lineStart, lag = 0) {
   setSongPrefs({ offset: round2(toSong(timing.segments, player.time - lag) - lineStart) });
