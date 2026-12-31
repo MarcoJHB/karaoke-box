@@ -70,3 +70,11 @@ test('leaving, joining late, saving and long games', () => {
   for (let i = 0; i < 1000; i += 1) assert.ok(g.draw().id);
   for (let i = 0; i < 30; i += 1) g.join(`p${i}`, 'x'); assert.equal(g.players.length, 12);
 });
+test('a player keeps the same face through reconnecting, new games and old saves', () => {
+  const look = { e: 1, m: 2, x: 3, c: 4 };
+  const g = new Game(songs); const p = g.join('a', 'A', look); g.start();
+  g.join('a', 'A'); assert.deepEqual(p.look, look, 'a rejoin without a face keeps the first one');
+  const old = JSON.parse(JSON.stringify(g.save())); delete old.players[0].look;
+  const back = Game.restore(songs, old); const first = JSON.stringify(back.players[0].look); assert.ok(first);
+  for (let i = 0; i < 5; i += 1) { back.join('a', 'A'); assert.equal(JSON.stringify(back.view('a').players[0].look), first); }
+});

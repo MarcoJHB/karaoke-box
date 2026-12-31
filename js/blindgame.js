@@ -1,6 +1,7 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=mybz8f7u';
-import { awards } from './awards.js?v=mybz8f7u';
+import { Game, parts, text } from './game.js?v=mybzqbo1';
+import { cleanLook } from './face.js?v=mybzqbo1';
+import { awards } from './awards.js?v=mybzqbo1';
 
 export const FIRE = 3; // right answers in a row to catch fire
 const blankStats = () => ({
@@ -167,7 +168,7 @@ export class Blind extends Game {
 
   static restore(songs, s) {
     const g = new Blind(songs, { avoid: s.used });
-    g.players = s.players.map((p) => ({ ...p, stats: { ...blankStats(), ...p.stats }, cards: [], on: false }));
+    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), stats: { ...blankStats(), ...p.stats }, cards: [], on: false }));
     g.round = s.round;
     return g;
   }

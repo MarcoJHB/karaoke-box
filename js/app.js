@@ -1,17 +1,17 @@
-import './fresh.js?v=mybz8f7u';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybz8f7u';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybz8f7u';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybz8f7u';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybz8f7u';
-import { searchSongs } from './catalog.js?v=mybz8f7u';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybz8f7u';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybz8f7u';
-import { KNOWN } from './known.js?v=mybz8f7u';
-import { setupBlind } from './blind.js?v=mybz8f7u';
-import { setupHitster } from './hitster.js?v=mybz8f7u';
-import { Player, errorText } from './player.js?v=mybz8f7u';
-import { SONGS } from './songs.js?v=mybz8f7u';
-import { read, write } from './store.js?v=mybz8f7u';
+import './fresh.js?v=mybzqbo1';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybzqbo1';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybzqbo1';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybzqbo1';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybzqbo1';
+import { searchSongs } from './catalog.js?v=mybzqbo1';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybzqbo1';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybzqbo1';
+import { KNOWN } from './known.js?v=mybzqbo1';
+import { setupBlind } from './blind.js?v=mybzqbo1';
+import { setupHitster } from './hitster.js?v=mybzqbo1';
+import { Player, errorText } from './player.js?v=mybzqbo1';
+import { SONGS } from './songs.js?v=mybzqbo1';
+import { read, write } from './store.js?v=mybzqbo1';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -402,6 +402,7 @@ function drawLyrics(v) {
     } else key = `row${view.row}${view.countIn ? 'c' : ''}`;
   }
   if (key !== drawnKey) {
+    const wasBreak = drawnKey.startsWith('break');
     drawnKey = key;
     words = [];
     box.style.fontSize = '';
@@ -414,6 +415,9 @@ function drawLyrics(v) {
     else if (key.startsWith('ask')) {
       hint('This video is a different cut of the song. Click the line as you hear it.');
       box.append(...couldBe(lyrics.lines, v, timing.extra).map((l) => h('button', { className: 'choice', textContent: l.text, onclick: () => { pin(l.start, 0.2); toast('Lyrics lined up'); } })));
+    } else if (key.startsWith('break') && guest) {
+      if (!wasBreak) waitFrom = v;
+      hint(h('div', { className: 'waitbar' }, h('i')), key === 'break-long' ? btn('Skip ahead', () => { const at = skipTo; if (at) player.seek(at - 5); }) : null);
     } else if (key === 'break') hint(h('span', {}, 'Singing starts in ', h('b')));
     else if (key === 'break-long') hint(h('span', {}, 'Singing starts in ', h('b')), btn('Skip ahead', () => { const at = skipTo; if (at) player.seek(at - 5); }));
     else drawRows(view.row, view.countIn);
@@ -421,6 +425,8 @@ function drawLyrics(v) {
   if (!view) return;
   if (view.row < 0) {
     skipTo = view.at;
+    const bar = box.querySelector('.waitbar i');
+    if (bar) { bar.style.width = `${Math.min(100, Math.max(0, ((v - waitFrom) / Math.max(0.1, view.at - waitFrom)) * 100))}%`; return; }
     const b = box.querySelector('b');
     if (b) b.textContent = clock(Math.ceil(view.at - v)).replace(/^0:0?/, '');
     return;
@@ -433,7 +439,7 @@ function drawLyrics(v) {
   const dots = box.querySelector('.dots');
   if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i < view.countIn));
 }
-let skipTo = 0;
+let skipTo = 0; let waitFrom = 0;
 
 /* Fix window */
 function openFix() {
@@ -806,10 +812,26 @@ function frame() {
 }
 
 /* Games */
+let fading = null;
+function stopFade() { if (!fading) return; clearInterval(fading); fading = null; player.setVolume(settings.volume); }
 const engine = {
+  // Turns the music down gently, then pauses it with the volume back where it was.
+  fadeOut(ms) {
+    stopFade();
+    const began = performance.now();
+    fading = setInterval(() => {
+      const k = Math.min(1, (performance.now() - began) / ms);
+      player.p?.setVolume(Math.round(settings.volume * (1 - k) ** 1.5));
+      if (k < 1) return;
+      player.pause();
+      setTimeout(stopFade, 150);
+      clearInterval(fading);
+    }, 60);
+  },
   busy: () => !!guest,
   // Plays from a minute in with everything that gives the song away kept off the screen.
   mystery(song, hooks) {
+    stopFade();
     if (!guest && current && phase === 'playing') { queue.unshift(current); drawTabs(); }
     guest = { ...hooks, hidden: true, from: 0 };
     persist();
@@ -817,12 +839,13 @@ const engine = {
   },
   pause() { if (guest) player.pause(); },
   // YouTube can report the last song's time for a moment after a change, so the first two seconds don't count.
+  playing: () => player.playing,
   at: () => (guest && guest.began && performance.now() - guest.began > 2000 ? player.raw - guest.from : 0), // where the clip is, paused or not
   heard: () => (guest && player.playing ? engine.at() : 0), // seconds of the clip so far
-  resume() { if (guest) player.p?.playVideo(); },
-  replay() { if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
+  resume() { stopFade(); if (guest) player.p?.playVideo(); },
+  replay() { stopFade(); if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
   reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },
-  release() { guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
+  release() { stopFade(); guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
 };
 const games = { hitster: setupHitster({ h, icon, toast, engine }), blind: setupBlind({ h, icon, toast, engine }) };
 function setMode(mode) {

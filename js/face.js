@@ -49,7 +49,7 @@ export function face(look) {
   svg.setAttribute('viewBox', '-2 -12 104 114');
   svg.setAttribute('class', 'face');
   svg.setAttribute('aria-hidden', 'true');
-  const l = cleanLook(look);
+  const l = cleanLook(look, () => 0); // never random here, or it would change with every redraw
   for (const [tag, props] of [dot(50, 52, 46, COLORS[l.c]), ...EYES[l.e], ...MOUTHS[l.m], ...EXTRAS[l.x]]) {
     const el = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(props)) el.setAttribute(k, v);

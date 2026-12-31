@@ -69,8 +69,11 @@ try:
             t0 = host.evaluate('fake.from'); assert t0 == 60, t0; ok('the clip starts a minute in')
             seen = host.inner_text('body') + host.title() + ph.inner_text('body') + other.inner_text('body')
             assert song[1] not in seen and song[3] not in host.content().split('id="game"')[1].split('</main>')[0], 'title leaked'; assert not host.locator('#fakevideo').evaluate("e=>{const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(t)}"); ok('nothing gives the song away')
-            host.evaluate('fake.seekTo(89)'); host.wait_for_timeout(400); assert host.evaluate('fake.s') == 1; expect(host.locator('#game')).to_contain_text('Time’s up!', timeout=4000); assert host.evaluate('fake.s') == 2 and host.evaluate('fake.t') < 91
-            ph.get_by_role('button', name='Replay').click(); expect(host.locator('#game')).to_contain_text('Drag it into place'); assert host.evaluate('fake.s') == 1 and host.evaluate('fake.t') < 62; ok('the clip stops after 30 seconds, and Replay plays it again')
+            faces = host.locator('#gamePanel svg.face').first.inner_html(); mine = ph.locator('#score .turn svg.face').inner_html()
+            host.wait_for_timeout(2100); host.evaluate('fake.seekTo(87.5)'); vols = []
+            for _ in range(28): host.wait_for_timeout(100); vols.append(host.evaluate('fake.vol'))
+            down = [v for v in vols if v < 100]; assert len(down) > 8 and down == sorted(down, reverse=True) and len(set(down)) > 6, vols; ok('the clip fades out'); expect(host.locator('#game')).to_contain_text('Time’s up!', timeout=4000); assert host.evaluate('fake.s') == 2 and host.evaluate('fake.t') < 91
+            ph.get_by_role('button', name='Replay').click(); expect(host.locator('#game')).to_contain_text('Drag it into place'); assert host.evaluate('fake.s') == 1 and host.evaluate('fake.t') < 62 and host.evaluate('fake.vol') == 100; assert host.locator('#gamePanel svg.face').first.inner_html() == faces and host.locator('#game .big svg.face').inner_html() == mine; ok('the clip stops after 30 seconds, and Replay plays it again')
             assert all(x.evaluate("document.documentElement.translate===false") for x in (host, ph)); ok('browsers are told not to translate')
             expect(other.get_by_text('is guessing')).to_be_visible(); expect(ph.get_by_role('button', name='Place the song first')).to_be_disabled()
         expect(ph.locator('#mine')).to_be_visible(); y = song[2]; slot = right_slot(ph, y); n = ph.locator('.line .card').count()
@@ -103,11 +106,11 @@ try:
             if not sang: sang = True; shot(host, 11); ok('song and artist right: the video shows and they sing on from there')
             if turns == 5: host.evaluate('fake.seekTo(199.9)'); ok('singing to the end moves on by itself')
             else: ph.get_by_role('button', name='Done singing').click()
-        elif turns == 6: host.wait_for_timeout(200); expect(host.locator('#gameLeft')).to_contain_text('Next turn in')
+        elif turns == 6: w0 = host.locator('.nextbar i').evaluate('e=>e.offsetWidth'); host.wait_for_timeout(2500); assert host.locator('.nextbar i').evaluate('e=>e.offsetWidth') > w0 and 'Next turn in' not in host.inner_text('#game'); shot(host, 14); ok('a bar fills up instead of a countdown')
         else: ph.get_by_role('button', name='Next turn').click()
         if turns == 6:
             expect(host.locator('.bars')).to_be_visible(timeout=16000); ok('next turn starts by itself')
-            who2, p2 = turn(); p2.reload(); p2.get_by_role('button', name='Join').click(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; ok('a phone that reloads gets its cards back')
+            who2, p2 = turn(); keep = p2.locator('#score .turn svg.face').inner_html(); p2.reload(); p2.get_by_role('button', name='Join').click(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; assert p2.locator('#score .turn svg.face').inner_html() == keep; ok('a phone that reloads gets its cards and face back')
         if turns == 8:
             turn(); before = host.locator('.gplayer > b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); host.get_by_role('button', name='Carry on').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == before
             for x in phones.values(): expect(x.locator('#status')).to_have_text('', timeout=30000)

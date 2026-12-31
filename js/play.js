@@ -1,6 +1,6 @@
-import './fresh.js?v=mybz8f7u';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=mybz8f7u';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybz8f7u';
+import './fresh.js?v=mybzqbo1';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=mybzqbo1';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybzqbo1';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -32,6 +32,7 @@ function joinScreen(problem = '') {
   const pic = h('div', { className: 'pic' });
   const dots = h('div', { className: 'dots', role: 'radiogroup', 'aria-label': 'Colour' });
   const paint = () => {
+    store('look', JSON.stringify(look)); // kept from the first moment, and for every game after
     pic.replaceChildren(face(look));
     dots.replaceChildren(...COLORS.map((c, i) => { const b = h('button', { type: 'button', style: `background:${c}`, onclick: () => { look = { ...look, c: i }; paint(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === look.c); b.setAttribute('aria-label', `Colour ${i + 1}`); return b; }));
   };

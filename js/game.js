@@ -1,6 +1,6 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { cleanLook } from './face.js?v=mybz8f7u';
-import { fold } from './match.js?v=mybz8f7u';
+import { cleanLook } from './face.js?v=mybzqbo1';
+import { fold } from './match.js?v=mybzqbo1';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -53,7 +53,7 @@ export class Game {
 
   join(pid, rawName, look) {
     const known = this.find(pid);
-    if (known) { known.on = true; if (look) known.look = cleanLook(look, this.rand); return known; }
+    if (known) { known.on = true; if (look || !known.look) known.look = cleanLook(look, this.rand); return known; }
     if (this.players.length >= MAX_PLAYERS || !text(pid, 64)) return null;
     const base = text(rawName, 16) || 'Player';
     let name = base;
@@ -144,7 +144,7 @@ export class Game {
 
   static restore(songs, s) {
     const g = new Game(songs, { avoid: s.used, goal: s.goal });
-    g.players = s.players.map((p) => ({ ...p, on: false }));
+    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), on: false }));
     g.turn = Math.min(s.turn, g.players.length - 1);
     g.round = s.round;
     g.phase = s.phase;
