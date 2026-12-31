@@ -52,6 +52,7 @@ There is no build step.
 npm start            # then open http://localhost:5173
 npm test             # logic tests
 npm run test:browser # whole app, needs Python and Playwright
+node tools/stamp.mjs  # run before each release
 ```
 
 MIT licence for the code. Includes [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the [Figtree](https://github.com/erikdkennedy/figtree) font (OFL).

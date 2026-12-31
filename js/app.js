@@ -1,12 +1,13 @@
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js';
-import { findLyrics, searchText, getRecord } from './lrclib.js';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js';
-import { searchSongs } from './catalog.js';
-import { findVideo, rememberVideo } from './findvideo.js';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained } from './timing.js';
-import { Player, errorText } from './player.js';
-import { read, write } from './store.js';
+import './fresh.js?v=mybp3glh';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybp3glh';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybp3glh';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybp3glh';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybp3glh';
+import { searchSongs } from './catalog.js?v=mybp3glh';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybp3glh';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained } from './timing.js?v=mybp3glh';
+import { Player, errorText } from './player.js?v=mybp3glh';
+import { read, write } from './store.js?v=mybp3glh';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

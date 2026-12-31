@@ -104,6 +104,10 @@ with sync_playwright() as p:
         page.fill('#q', f'https://youtu.be/{v}'); until(f"document.querySelector('#list .name')?.textContent==={json.dumps(TITLES[v])}")
     page.goto(URL); expect(page.get_by_text('Who’s up first?')).to_be_visible(); shot('1-start'); ok('opens clean')
 
+    old = (ROOT / 'index.html').read_text().replace('id="sooner"', 'id="gone"').replace('name="build"', 'name="older"')
+    p2 = ctx.new_page(); served = []
+    p2.route(URL, lambda r: (served.append(1), r.fulfill(content_type='text/html', body=old) if len(served) == 1 else r.continue_()))
+    p2.goto(URL); expect(p2.locator('#sooner')).to_be_visible(); expect(p2.get_by_text('Who’s up first?')).to_be_visible(); p2.close(); ok('an outdated page refreshes itself')
     tabs = len(ctx.pages)
     page.locator('#q').press_sequentially('testers', delay=40); expect(page.locator('#list .song')).to_have_count(6); shot('2-search')
     assert state['searches'] == ['testers'] and len(ctx.pages) == tabs, state['searches']; ok('results appear while typing, with no new tab')
