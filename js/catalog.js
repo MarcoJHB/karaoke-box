@@ -1,6 +1,6 @@
 // Live song search. Apple's public catalogue first (artwork, exact lengths), LRCLIB if that is busy.
-import { fold } from './match.js?v=myc1v26c';
-import { searchText } from './lrclib.js?v=myc1v26c';
+import { fold } from './match.js?v=myc2864w';
+import { searchText } from './lrclib.js?v=myc2864w';
 
 const cache = new Map();
 const region = () => (navigator.language || '').split('-')[1]?.toUpperCase() || 'FR';

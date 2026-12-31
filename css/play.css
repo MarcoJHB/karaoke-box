@@ -78,3 +78,5 @@ svg.face{width:1.5em;height:1.5em;vertical-align:-.42em;margin-right:.3em}
 .dots button[aria-checked=true]{outline:3px solid #fff;outline-offset:3px}
 #over{position:fixed;inset:0;z-index:7;background:rgb(0 0 0/.94);display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
 #over button{font-size:18px;padding:15px 34px}
+.late{display:grid;gap:18px;justify-items:start}
+.late[hidden]{display:none}

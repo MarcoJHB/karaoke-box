@@ -1,6 +1,6 @@
-import './fresh.js?v=myc1v26c';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc1v26c';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc1v26c';
+import './fresh.js?v=myc2864w';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc2864w';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc2864w';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -48,28 +48,46 @@ function joinScreen(problem = '') {
     enter();
   } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, pic, h('button', { type: 'button', textContent: 'New face', onclick: () => { look = { ...randomLook(), c: look.c }; paint(); } }), dots, btn('Join', () => {}, 'go')));
 }
+const here = (v) => { try { if (v === undefined) return sessionStorage.getItem('karaoke-play:in'); sessionStorage.setItem('karaoke-play:in', v); } catch { /* private mode */ } return ''; };
+let late; let away = false; let answered = null; let fresh = false; let locked = false;
+// Most breaks are over before anyone would notice, so only mention the ones that aren't.
+const lost = () => { away = true; clearTimeout(late); late = setTimeout(() => { if (away) say('Reconnecting'); }, 5000); };
+const found = () => { away = false; clearTimeout(late); say(''); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && away) { say(''); lost(); } });
+// Asks the browser not to freeze this page while another app is open.
+const stay = () => { if (locked) return; locked = true; navigator.locks?.request(`karaoke-${newId()}`, () => new Promise(() => {})).catch(() => {}); };
 function enter() {
   link?.close();
   joined = false;
-  const help = h('p', { className: 'dim', hidden: true, textContent: 'This is taking a while. Try the same Wi-Fi as the laptop, or switch Wi-Fi off and use mobile data.' });
+  found();
+  const giveUp = (why) => { link.close(); found(); joinScreen(why); };
+  const help = h('div', { className: 'late', hidden: true }, h('p', { className: 'dim', textContent: 'Still trying. Is the big screen showing the game?' }), btn('Type the code again', () => giveUp('Use the code on the big screen.')));
   show(h('div', { className: 'center' }, h('h1', { textContent: 'Joining' }), help));
-  setTimeout(() => { help.hidden = false; }, 9000);
+  setTimeout(() => { help.hidden = false; }, 5000);
+  let tries = 0;
   drawn = 'joining';
   link = joinRoom(code, () => ({ t: 'hello', pid: id, name, look }), {
     status(s) {
-      if (s === 'joined') { say(''); return; }
-      if (s === 'missing' && !joined) { link.close(); joinScreen('No game with that code. Check the big screen and try again.'); return; }
-      if (joined) say(s === 'missing' ? 'Waiting for the laptop' : 'Reconnecting');
+      if (s === 'joined') { fresh = true; return; }
+      if (s === 'joining') return;
+      if (joined) { lost(); return; }
+      tries += 1;
+      if (s === 'missing' || tries > 1) giveUp('No game with that code. Scan the code on the big screen again, or type it here.');
     },
     message(m) {
-      if (m.t === 'full') { link.close(); joinScreen('This game is full.'); return; }
-      if (m.t === 'removed') { link.close(); joinScreen('You were removed from the game.'); return; }
+      if (m.t === 'full') { here(''); giveUp('This game is full.'); return; }
+      if (m.t === 'removed') { here(''); giveUp('You were removed from the game.'); return; }
       if (m.t !== 'state') return;
-      joined = true; say(''); state = m; draw();
+      joined = true; here(code); stay(); found();
+      // An answer sent just as the line dropped never arrived, so send it again.
+      const open = answered && m.mine && m.round === answered.round && ['listen', 'answer'].includes(m.phase);
+      if (!open) answered = null; else if (fresh) link.send(answered);
+      fresh = false;
+      state = m; draw();
     },
   });
 }
-const send = (m) => { if (!link?.send(m)) say('Reconnecting'); };
+const send = (m) => { if (m.t === 'answer') answered = m; if (!link?.send(m) && m.t !== 'preview') lost(); };
 
 let wake = null;
 async function awake() { try { if (!wake && !document.hidden) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch { wake = null; } }
@@ -145,6 +163,13 @@ function drawBlind() {
 
 function draw() {
   const s = state;
+  if (s.wait) {
+    $('over')?.remove();
+    clearInterval(blindTimer);
+    drawn = 'wait';
+    show(h('div', { className: 'center' }, h('h1', { textContent: 'You’re in!' }), h('p', { className: 'dim', textContent: 'Press Carry on on the laptop to keep playing.' })));
+    return;
+  }
   if (s.game === 'blind' && s.phase !== 'lobby') {
     $('over')?.remove();
     drawBlind(); return; }
@@ -283,5 +308,6 @@ function grab(el) {
   });
 }
 
-window.addEventListener('hashchange', () => { code = cleanCode(location.hash.slice(1)); link?.close(); joinScreen(); });
-joinScreen();
+window.addEventListener('hashchange', () => { code = cleanCode(location.hash.slice(1)); link?.close(); found(); joinScreen(); });
+// Back after a refresh, or after the phone cleared this page from memory: straight into the game.
+if (name && code && here() === code) enter(); else joinScreen();

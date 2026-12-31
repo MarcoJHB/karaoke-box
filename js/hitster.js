@@ -1,11 +1,11 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=myc1v26c';
-import { SONGS } from './songs.js?v=myc1v26c';
-import { openRoom, newCode } from './link.js?v=myc1v26c';
-import { makeFinale, statsTable } from './finale.js?v=myc1v26c';
-import { face } from './face.js?v=myc1v26c';
-import { read, write } from './store.js?v=myc1v26c';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc1v26c';
+import { Game } from './game.js?v=myc2864w';
+import { SONGS } from './songs.js?v=myc2864w';
+import { openRoom, newCode } from './link.js?v=myc2864w';
+import { makeFinale, statsTable } from './finale.js?v=myc2864w';
+import { face } from './face.js?v=myc2864w';
+import { read, write } from './store.js?v=myc2864w';
+import { qr, joinUrl as urlFor } from './qr.js?v=myc2864w';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;
@@ -16,16 +16,18 @@ export function setupHitster({ h, icon, toast, engine }) {
   const layer = $('game');
   const panel = $('gamePanel');
   let game = null; let room = null; let code = ''; let online = false;
-  let visible = false; let loading = false; let timer = null; let fails = 0; let paused = null; let stopped = false; let fading = false; let revealed = 0; let playedAt = 0; let heldAt = 0;
+  let visible = false; let loading = false; let timer = null; let fails = 0; let paused = false; let stopped = false; let fading = false; let revealed = 0; let playedAt = 0; let heldAt = 0;
   const people = new Map(); // connection -> player
 
-  const keep = () => { try { sessionStorage.setItem('karaoke-box:game', JSON.stringify(game && game.phase !== 'lobby' ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ } };
+  const keep = () => { try { sessionStorage.setItem('karaoke-box:game', JSON.stringify({ code, live: paused || active(), game: game.save() })); } catch { /* only used after a reload */ } };
   const active = () => !!game && !['lobby', 'won'].includes(game.phase);
   const joinUrl = () => urlFor(code);
 
   /* Room */
   function open(restore) {
-    if (!restore) { code = newCode(); game = new Game(SONGS, { avoid: read('played', []) }); }
+    // The code stays the same all evening, so a refresh never leaves phones behind.
+    code ||= newCode();
+    if (!restore) { game = new Game(SONGS, { avoid: read('played', []) }); }
     online = false;
     room?.close();
     people.clear();
@@ -35,22 +37,25 @@ export function setupHitster({ h, icon, toast, engine }) {
       left(conn) {
         const p = people.get(conn);
         people.delete(conn);
-        if (p && ![...people.values()].includes(p)) { if (game.phase === 'lobby') game.remove(p); else p.on = false; }
+        if (p && ![...people.values()].includes(p)) { p.on = false; }
         update();
       },
       message(conn, msg) { onMessage(conn, msg); },
     });
+    keep();
   }
+  setInterval(() => { if (game && !paused && game.prune(Date.now())) update(); }, 5000);
   function onMessage(conn, msg) {
     if (msg.t === 'hello') {
       const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name, msg.look);
       if (!p) { room.send(conn, { t: 'full' }); return; }
+      for (const [c, x] of people) if (x === p && c !== conn) { people.delete(c); room.drop(c); } // the same phone, back on a new line
       people.set(conn, p);
       update();
       return;
     }
     const p = people.get(conn);
-    if (!p) return;
+    if (!p || paused) return;
     const mine = p === game.current;
     if (msg.t === 'start' && (game.phase === 'lobby' || game.phase === 'won')) start();
     else if (msg.t === 'leave') { people.delete(conn); drop(p); }
@@ -150,12 +155,12 @@ export function setupHitster({ h, icon, toast, engine }) {
     if (engine.busy()) engine.release();
     const { players } = game;
     game = new Game(SONGS, { avoid: read('played', []) });
-    game.players = players.filter((p) => p.on).map((p) => ({ ...p, cards: [] }));
+    game.players = players.map((p) => ({ ...p, cards: [] }));
     update();
   }
 
   function update() {
-    for (const [conn, p] of people) room.send(conn, { t: 'state', ...game.view(p.pid), loading });
+    for (const [conn, p] of people) room.send(conn, paused ? { t: 'state', wait: true } : { t: 'state', ...game.view(p.pid), loading });
     keep();
     draw();
   }
@@ -186,8 +191,8 @@ export function setupHitster({ h, icon, toast, engine }) {
     if (layer.hidden) return;
     layer.className = 'game';
     if (paused) {
-      layer.replaceChildren(h('p', { className: 'big', textContent: 'Game paused' }), h('p', { className: 'sub', textContent: 'The page was reloaded. Phones will reconnect by themselves.' }),
-        h('div', { className: 'actions' }, btn('Carry on', resume, 'go'), btn('End game', () => { paused = null; code = newCode(); open(); update(); })));
+      layer.replaceChildren(h('p', { className: 'big', textContent: 'Game paused' }), h('p', { className: 'sub', textContent: 'The page was reloaded. Everyone keeps their place.' }),
+        h('div', { className: 'actions' }, btn('Carry on', resume, 'go'), btn('End game', () => { paused = false; end(); })));
       return;
     }
     if (game.phase === 'lobby') {
@@ -228,7 +233,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     const on = active();
     const r = game.result;
     const rows = game.players.map((p) => h('div', { className: `gplayer${on && p === game.current ? ' turn' : ''}${p.on ? '' : ' off'}` },
-      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Reconnecting' : on && p === game.current ? (game.phase === 'sing' ? 'Singing' : 'Playing') : '' }),
+      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Away' : on && p === game.current ? (game.phase === 'sing' ? 'Singing' : 'Playing') : '' }),
       h('b', { textContent: p.cards.length }), h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, (p.cards.length / game.goal) * 100)}%` })),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18'))));
     panel.replaceChildren(
@@ -246,17 +251,25 @@ export function setupHitster({ h, icon, toast, engine }) {
   function draw() { if (game) { drawLayer(); drawPanel(); } }
 
   function resume() {
-    game = Game.restore(SONGS, paused.game);
-    paused = null;
-    open(true);
-    if (game.phase === 'won' || !game.players.length) { end(); return; }
+    if (engine.busy()) { toast('Finish or end the other game first.'); return; }
+    paused = false;
+    if (!game.players.length) { end(); return; }
+    game.players.forEach((p) => { if (!p.cards.length) p.cards = [game.draw()]; }); // joined during the break
     game.deal();
     playSong();
   }
+  // After a refresh the room opens again straight away, with the same code and players. Only the music waits for a click.
   try {
     const old = JSON.parse(sessionStorage.getItem('karaoke-box:game'));
-    if (old?.game?.players?.length && old.game.phase !== 'won') { paused = old; code = old.code; game = new Game(SONGS); }
-  } catch { /* nothing to resume */ }
+    if (/^[A-Z2-9]{6}$/.test(old?.code)) code = old.code;
+    if (code && old.game?.players?.length) {
+      paused = old.live !== false && old.game.phase !== 'won';
+      game = Game.restore(SONGS, old.game);
+      game.phase = 'lobby';
+      if (!paused) game.players.forEach((p) => { p.cards = []; });
+      open(true);
+    }
+  } catch { /* nothing to go back to */ }
 
   return {
     show(on) {
@@ -266,7 +279,7 @@ export function setupHitster({ h, icon, toast, engine }) {
       draw();
       if (!on && !active()) layer.hidden = true;
     },
-    waiting: () => !!paused,
+    waiting: () => (paused ? 2 : game?.players.length ? 1 : 0),
     active,
   };
 }

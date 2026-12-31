@@ -1,12 +1,12 @@
 // The laptop's side of the buzzer blind test.
-import { Blind, FIRE } from './blindgame.js?v=myc1v26c';
-import { SONGS } from './songs.js?v=myc1v26c';
-import { openRoom, newCode } from './link.js?v=myc1v26c';
-import { qr, joinUrl } from './qr.js?v=myc1v26c';
-import { SOUNDS, playSound } from './sounds.js?v=myc1v26c';
-import { makeFinale, statsTable } from './finale.js?v=myc1v26c';
-import { face, colorOf } from './face.js?v=myc1v26c';
-import { read, write } from './store.js?v=myc1v26c';
+import { Blind, FIRE } from './blindgame.js?v=myc2864w';
+import { SONGS } from './songs.js?v=myc2864w';
+import { openRoom, newCode } from './link.js?v=myc2864w';
+import { qr, joinUrl } from './qr.js?v=myc2864w';
+import { SOUNDS, playSound } from './sounds.js?v=myc2864w';
+import { makeFinale, statsTable } from './finale.js?v=myc2864w';
+import { face, colorOf } from './face.js?v=myc2864w';
+import { read, write } from './store.js?v=myc2864w';
 
 const LISTEN = 30; // seconds of music per song, however many people have a go
 const ANSWER = 20;
@@ -16,15 +16,17 @@ export function setupBlind({ h, icon, toast, engine }) {
   const $ = (id) => document.getElementById(id);
   const layer = $('blind');
   const panel = $('blindPanel');
-  let game = null; let room = null; let code = ''; let online = false; let visible = false; let paused = null;
+  let game = null; let room = null; let code = ''; let online = false; let visible = false; let paused = false;
   let loading = false; let left = 0; let fails = 0; let waiting = []; let startedAt = 0; let playedAt = 0; let first = null;
   const people = new Map(); // connection -> player
   const fresh = () => new Blind(SONGS, { avoid: read('played', []) });
+  const keep = () => { try { sessionStorage.setItem('karaoke-box:blind', JSON.stringify({ code, live: paused || active(), game: game.save() })); } catch { /* only used after a reload */ } };
   const active = () => !!game && !['lobby', 'won'].includes(game.phase);
   const btn = (textContent, onclick, className = '') => h('button', { textContent, onclick, className });
 
   function open(restore) {
-    if (!restore) { code = newCode(); game = fresh(); }
+    code ||= newCode(); // the same all evening, so a refresh never leaves phones behind
+    if (!restore) { game = fresh(); }
     online = false;
     room?.close();
     people.clear();
@@ -34,22 +36,25 @@ export function setupBlind({ h, icon, toast, engine }) {
       left(conn) {
         const p = people.get(conn);
         people.delete(conn);
-        if (p && ![...people.values()].includes(p)) { if (game.phase === 'lobby') game.remove(p); else p.on = false; }
+        if (p && ![...people.values()].includes(p)) { p.on = false; }
         update();
       },
       message: onMessage,
     });
+    keep();
   }
+  setInterval(() => { if (game && !paused && game.prune(Date.now())) update(); }, 5000);
   function onMessage(conn, msg) {
     if (msg.t === 'hello') {
       const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name, msg.look);
       if (!p) { room.send(conn, { t: 'full' }); return; }
+      for (const [c, x] of people) if (x === p && c !== conn) { people.delete(c); room.drop(c); } // the same phone, back on a new line
       people.set(conn, p);
       update();
       return;
     }
     const p = people.get(conn);
-    if (!p) return;
+    if (!p || paused) return;
     if (msg.t === 'start' && (game.phase === 'lobby' || game.phase === 'won')) start();
     else if (msg.t === 'leave') { people.delete(conn); drop(p); }
     else if (msg.t === 'buzz') buzz(p, msg);
@@ -156,7 +161,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     const { players } = game;
     game = fresh();
     shown.clear();
-    game.players = players.filter((p) => p.on).map((p) => ({ ...p, score: 0 }));
+    game.players = players.map((p) => ({ ...p, score: 0 }));
     update();
   }
   setInterval(() => {
@@ -191,8 +196,8 @@ export function setupBlind({ h, icon, toast, engine }) {
   });
 
   function update() {
-    for (const [conn, p] of people) room.send(conn, { t: 'state', ...game.view(p.pid), loading, left });
-    try { sessionStorage.setItem('karaoke-box:blind', JSON.stringify(active() ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ }
+    for (const [conn, p] of people) room.send(conn, paused ? { t: 'state', wait: true } : { t: 'state', ...game.view(p.pid), loading, left });
+    keep();
     draw();
   }
 
@@ -233,8 +238,8 @@ export function setupBlind({ h, icon, toast, engine }) {
     layer.hidden = !(visible || active()) || game?.phase === 'sing';
     if (layer.hidden) return;
     if (paused) {
-      layer.replaceChildren(h('p', { className: 'big', textContent: 'Game paused' }), h('p', { className: 'sub', textContent: 'The page was reloaded. Phones will reconnect by themselves.' }),
-        h('div', { className: 'actions' }, btn('Carry on', resume, 'go'), btn('End game', () => { paused = null; open(); update(); })));
+      layer.replaceChildren(h('p', { className: 'big', textContent: 'Game paused' }), h('p', { className: 'sub', textContent: 'The page was reloaded. Everyone keeps their place.' }),
+        h('div', { className: 'actions' }, btn('Carry on', resume, 'go'), btn('End game', () => { paused = false; end(); })));
       return;
     }
     if (game.phase === 'lobby') {
@@ -278,7 +283,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (!visible) return;
     const on = active();
     const rows = game.ranking().map((p) => h('div', { className: `gplayer${on && p === game.buzzer ? ' turn' : ''}${p.on ? '' : ' off'}` },
-      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Reconnecting' : on && p.stats.streak >= FIRE ? '🔥' : '' }), h('b', { textContent: p.score || 0 }),
+      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Away' : on && p.stats.streak >= FIRE ? '🔥' : '' }), h('b', { textContent: p.score || 0 }),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18')),
       h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, ((p.score || 0) / game.goal) * 100)}%;background:${colorOf(p)}` })),
       !on && p.wins ? h('small', { className: 'mini', textContent: `Won ${p.wins} ${p.wins === 1 ? 'game' : 'games'} tonight` }) : null));
@@ -297,16 +302,23 @@ export function setupBlind({ h, icon, toast, engine }) {
   function draw() { if (game) { drawLayer(); drawPanel(); } }
   function resume() {
     if (engine.busy()) { toast('Finish or end the other game first.'); return; }
-    game = Blind.restore(SONGS, paused.game);
-    paused = null;
-    open(true);
+    paused = false;
+    if (!game.players.length) { end(); return; }
     game.deal();
     playSong();
   }
+  // After a refresh the room opens again straight away, with the same code and players. Only the music waits for a click.
   try {
     const old = JSON.parse(sessionStorage.getItem('karaoke-box:blind'));
-    if (old?.game?.players?.length) { paused = old; code = old.code; game = new Blind(SONGS); }
-  } catch { /* nothing to resume */ }
+    if (/^[A-Z2-9]{6}$/.test(old?.code)) code = old.code;
+    if (code && old.game?.players?.length) {
+      paused = old.live !== false;
+      game = Blind.restore(SONGS, old.game);
+      game.phase = 'lobby';
+      if (!paused) game.players.forEach((p) => { p.score = 0; });
+      open(true);
+    }
+  } catch { /* nothing to go back to */ }
 
   return {
     show(on) {
@@ -316,7 +328,7 @@ export function setupBlind({ h, icon, toast, engine }) {
       draw();
       if (!on && !active()) layer.hidden = true;
     },
-    waiting: () => !!paused,
+    waiting: () => (paused ? 2 : game?.players.length ? 1 : 0),
     active,
   };
 }

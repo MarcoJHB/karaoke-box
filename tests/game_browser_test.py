@@ -53,6 +53,9 @@ try:
         expect(ph.get_by_text('You’re in!')).to_be_visible(timeout=15000); phones[name] = ph
     expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join, one directly and one through the relay')
     bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}&relay={RELAY}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
+    host.reload(); expect(host.locator('.join svg.qr')).to_be_visible(timeout=15000); assert host.locator('.code b').first.inner_text() == code
+    for x in phones.values(): expect(x.get_by_text('You’re in!')).to_be_visible(timeout=20000)
+    expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); expect(host.locator('.gplayer')).to_have_count(2); ok('refreshing the laptop before a game keeps the code and everyone in it')
     phones['Camille'].get_by_role('button', name='Start game').click()
 
     def turn():
@@ -114,11 +117,19 @@ try:
         else: ph.get_by_role('button', name='Next turn').click()
         if turns == 6:
             expect(host.locator('.bars')).to_be_visible(timeout=16000); ok('next turn starts by itself')
-            who2, p2 = turn(); keep = p2.locator('#score .turn svg.face').inner_html(); p2.reload(); p2.get_by_role('button', name='Join').click(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; assert p2.locator('#score .turn svg.face').inner_html() == keep; ok('a phone that reloads gets its cards and face back')
+            who2, p2 = turn(); keep = p2.locator('#score .turn svg.face').inner_html(); p2.reload(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; assert p2.locator('#score .turn svg.face').inner_html() == keep; ok('a phone that reloads gets its cards and face back')
         if turns == 8:
-            turn(); before = host.locator('.gplayer > b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); host.get_by_role('button', name='Carry on').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == before
+            turn(); before = host.locator('.gplayer > b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); [expect(x.get_by_text('Press Carry on')).to_be_visible(timeout=20000) for x in phones.values()]; ok('phones are back before anyone presses Carry on'); host.get_by_role('button', name='Carry on').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == before
             for x in phones.values(): expect(x.locator('#status')).to_have_text('', timeout=30000)
             expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); ok('the laptop can reload mid-game')
+        if turns == 9:
+            turn(); seen = {}
+            for k, x in phones.items():
+                x.evaluate("window.__said=[]; new MutationObserver(()=>{const t=document.querySelector('#status').textContent; if(t) __said.push(t)}).observe(document.querySelector('#status'),{childList:true,characterData:true,subtree:true}); Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__hid}); window.__hid=true; document.dispatchEvent(new Event('visibilitychange'))")
+                seen[k] = x.context.new_cdp_session(x); seen[k].send('Page.setWebLifecycleState', {'state': 'frozen'})
+            host.wait_for_timeout(26000); assert host.locator('.gplayer.off').count() == 0
+            for k, x in phones.items(): seen[k].send('Page.setWebLifecycleState', {'state': 'active'}); x.evaluate("window.__hid=false; document.dispatchEvent(new Event('visibilitychange'))")
+            who2, p2 = turn(); host.wait_for_timeout(3000); p2.locator('.gap').first.click(); expect(host.locator('.gcard.mystery')).to_be_visible(); print({k: x.evaluate('__said') for k, x in phones.items()}); assert not any(x.evaluate('__said') for x in phones.values()); ok('phones asleep for 26 seconds keep their place and carry on')
         if turns > 60: raise AssertionError('game never ends')
     G = host.locator('#game'); expect(G).to_contain_text(f'{who} wins!'); expect(G).to_contain_text('Song number 10'); expect(ph.get_by_text('You win!')).to_be_visible(); expect(other.get_by_text(f'{who} wins!')).to_be_visible(); assert not ph.locator('.award').count(); ok(f'first to ten wins (after {turns} turns)')
     G.get_by_role('button', name='Show me').click(); expect(G.locator('.emoji')).to_be_visible(); host.wait_for_timeout(1300); shot(host, 12)

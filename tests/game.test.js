@@ -85,6 +85,12 @@ const turn = (g, good, extra = {}, seconds = 10) => {
   if (!good) { at = [...Array(p.cards.length + 1).keys()].find((i) => !fits(p.cards, i, g.song.year)); if (at === undefined) return null; }
   return g.answer(p.pid, { slot: at, round: g.round, ...extra }, seconds);
 };
+test('away players keep their place for a few minutes before a game, and all through one', () => {
+  const g = new Game(songs, { rand: seeded(5) }); g.join('a', 'A'); const b = g.join('b', 'B'); b.on = false;
+  assert.equal(g.prune(1e6), false); assert.equal(g.prune(1e6 + 170000), false); g.join('b', 'B'); g.prune(1e6 + 175000); b.on = false; g.prune(1e6 + 176000);
+  assert.equal(g.prune(1e6 + 300000), false); assert.equal(g.prune(1e6 + 400000), true); assert.equal(g.players.length, 1);
+  const c = g.join('c', 'C'); g.start(); c.on = false; g.prune(1); g.prune(9e9); assert.equal(g.players.length, 2);
+});
 test('pausing: no answers until someone carries on', () => {
   const g = new Game(songs, { rand: seeded(5) }); g.join('a', 'A'); g.start();
   assert.ok(g.hold(true)); assert.equal(g.view('a').held, true); assert.equal(turn(g, true), null);

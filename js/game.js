@@ -1,7 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc1v26c';
-import { cleanLook } from './face.js?v=myc1v26c';
-import { fold } from './match.js?v=myc1v26c';
+import { awards, earnedTimeline } from './awards.js?v=myc2864w';
+import { cleanLook } from './face.js?v=myc2864w';
+import { fold } from './match.js?v=myc2864w';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -69,6 +69,13 @@ export class Game {
     this.players.push(p);
     if (this.phase !== 'lobby') p.cards = [this.draw()];
     return p;
+  }
+
+  // Someone who put their phone away keeps their place. Before a game starts, only for a few minutes.
+  prune(now, limit = 180000) {
+    const gone = this.players.filter((p) => { if (p.on) p.away = 0; else p.away ||= now; return !p.on && now - p.away > limit; });
+    if (this.phase === 'lobby') gone.forEach((p) => this.remove(p));
+    return this.phase === 'lobby' && gone.length > 0;
   }
 
   remove(p) {
@@ -197,7 +204,7 @@ export class Game {
 
   static restore(songs, s) {
     const g = new Game(songs, { avoid: s.used, goal: s.goal });
-    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), stats: { ...turnStats(), ...p.stats }, on: false }));
+    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), stats: { ...turnStats(), ...p.stats }, on: false, away: 0 }));
     g.turn = Math.min(s.turn, g.players.length - 1);
     g.round = s.round;
     g.phase = s.phase;

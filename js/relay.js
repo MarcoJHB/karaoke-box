@@ -34,7 +34,9 @@ export function relay(url, { key }, listen, on) {
     if (ws.readyState === 1) ws.send(out);
   };
   const down = () => { if (closed) return; closed = true; clearInterval(beat); clearTimeout(limit); try { ws.close(); } catch { /* already closed */ } on.down(); };
-  const beat = setInterval(() => { if (up) packet(0xc0, []); }, 20000);
+  // A line can die without anyone being told, after a Wi-Fi hiccup for example. No reply since the last check means it's dead.
+  let asked = 0; let heard = 0;
+  const beat = setInterval(() => { if (!up) return; if (asked && heard < asked) { down(); return; } asked = performance.now(); packet(0xc0, []); }, 10000);
   const limit = setTimeout(() => { if (!up) down(); }, 9000);
   try { ws = new WebSocket(url, 'mqtt'); } catch { setTimeout(down); return { send() {}, close() {} }; }
   ws.binaryType = 'arraybuffer';
@@ -51,6 +53,7 @@ export function relay(url, { key }, listen, on) {
     }
   };
   ws.onmessage = (e) => {
+    heard = performance.now();
     const more = new Uint8Array(e.data);
     const all = new Uint8Array(buffer.length + more.length);
     all.set(buffer); all.set(more, buffer.length);
