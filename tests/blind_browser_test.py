@@ -13,8 +13,12 @@ try:
     host.goto(BASE + Q); host.get_by_role('button', name='Blind Test').click(); L = host.locator('#blind')
     expect(L.locator('svg.qr')).to_be_visible(timeout=15000); code = L.locator('.code b').inner_text(); ph = {}
     for n in ('Marco', 'Camille'):
-        x = new((390, 780), True); x.goto(f"{BASE}play.html{Q}{'&direct=0' if n == 'Camille' else ''}#{code}"); x.get_by_placeholder('Your name').fill(n); x.get_by_role('button', name='Join').click(); expect(x.get_by_text('You’re in!')).to_be_visible(timeout=15000); ph[n] = x
-    M, C = ph['Marco'], ph['Camille']; shot(host, 1); ok('both phones join')
+        x = new((390, 780), True); x.goto(f"{BASE}play.html{Q}{'&direct=0' if n == 'Camille' else ''}#{code}"); x.get_by_placeholder('Your name').fill(n)
+        if n == 'Marco':
+            was = x.locator('.pic svg').inner_html(); [x.get_by_role('button', name='New face').tap() for _ in range(3)]; assert x.locator('.pic svg').inner_html() != was; x.get_by_role('radio', name='Colour 5').tap(); expect(x.get_by_role('radio', name='Colour 5')).to_have_attribute('aria-checked', 'true'); mine = x.locator('.pic svg').inner_html(); assert '#9d8bff' in mine; shot(x, 15)
+        x.get_by_role('button', name='Join').click(); expect(x.get_by_text('You’re in!')).to_be_visible(timeout=15000); ph[n] = x
+    M, C = ph['Marco'], ph['Camille']; assert L.locator('.names svg.face').first.inner_html() == mine; shot(host, 1); ok('both phones join, with the face and colour they chose')
+    assert not host.locator('.gplayer .mini').count()
     names = host.locator('.sounds button').all_inner_texts(); assert len(names) == 9; host.get_by_role('radio', name='Duck').click(); expect(host.get_by_role('radio', name='Duck')).to_have_attribute('aria-checked', 'true'); assert host.evaluate("localStorage['karaoke-box:buzzer']") == '"duck"'
     loud = host.evaluate('''async()=>{const v=document.querySelector('meta[name=build]').content;const {SOUNDS}=await import('./js/sounds.js?v='+v);const o={};for(const s of SOUNDS){const c=new OfflineAudioContext(1,44100*1.6,44100);s.play(c,c.destination,0.01);const d=(await c.startRendering()).getChannelData(0);let p=0,e=0;for(const x of d){p=Math.max(p,Math.abs(x));e+=x*x}o[s.name]=[+p.toFixed(2),+Math.sqrt(e/22050).toFixed(3)]}return o}''')
     print(loud); assert all(p > .15 and r > .02 for p, r in loud.values()); ok('nine buzzer sounds, all audible')
@@ -46,13 +50,18 @@ try:
     ready(); before = L.locator('.racer b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); L.get_by_role('button', name='Carry on').click(); expect(L.locator('.bars:not(.still)')).to_be_visible(timeout=20000); assert L.locator('.racer b').all_inner_texts() == before
     expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); ok('the laptop can reload mid-game')
     host.get_by_role('button', name='Hitster').click(); expect(host.locator('#game')).to_contain_text('Scan to play'); host.get_by_role('button', name='Blind Test').click(); expect(L).to_be_visible(); ok('looking at Hitster doesn’t disturb the game')
-    ready(); buzz(M).tap(); expect(M.get_by_label('Song')).to_be_visible(); M.get_by_label('Song').fill(song()[1]); expect(L).to_contain_text('for Marco!' , timeout=26000); ok('time runs out: what was typed still counts')
+    ready(); buzz(M).tap(); expect(M.get_by_label('Song')).to_be_visible(); assert '1 right' not in host.locator('#blindPanel').inner_text(); host.evaluate('''()=>{window.ticks=[];const o=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){const x=o.call(this);const s=x.frequency.setValueAtTime.bind(x.frequency);x.frequency.setValueAtTime=(f,t)=>{window.ticks.push([f,performance.now()]);return s(f,t)};return x}}'''); M.get_by_label('Song').fill(song()[1]); expect(L).to_contain_text('for Marco!' , timeout=26000); ok('time runs out: what was typed still counts')
+    tk = host.evaluate('window.ticks'); assert [x[0] for x in tk] == [1150, 1150, 1720] and all(900 < b[1] - a[1] < 1150 for a, b in zip(tk, tk[1:])), tk; ok('three ticks, one a second, at the end')
     fired = False
     for _ in range(8):
         if 'wins!' in L.inner_text(): break
-        M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal, .awards').first).to_be_visible()
+        M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal, .awards, .spot').first).to_be_visible()
         if 'on fire' in L.inner_text() and not fired: fired = True; expect(M.get_by_text('You’re on fire!')).to_be_visible(); assert L.locator('.fire').count() == 1; host.wait_for_timeout(1200); shot(host, 13); shot(M, 14); ok('three in a row catches fire')
-    expect(L).to_contain_text('Marco wins!'); assert L.locator('.award').count() >= 3; host.wait_for_timeout(8500); print(L.locator('.awards').inner_text().replace('\n', ' | ')); assert M.locator('.award').count() >= 1 and C.locator('.award').count() >= 1; shot(M, 11)
+    expect(L).to_contain_text('Marco wins!'); assert M.locator('.award').count() == 0; shot(host, 16); L.get_by_role('button', name='Show me').click(); expect(L.locator('.emoji')).to_be_visible(); host.wait_for_timeout(1500); shot(host, 17); one = L.locator('.title').inner_text()
+    host.wait_for_timeout(4600); assert L.locator('.title').inner_text() != one; ok('awards come one at a time, by themselves')
+    for _ in range(9):
+        if L.get_by_role('button', name='Next', exact=True).count(): L.get_by_role('button', name='Next', exact=True).click()
+    expect(L.locator('.awards')).to_be_visible(); print(L.locator('.awards').inner_text().replace('\n', ' | ')); assert L.locator('.award').count() >= 3; expect(M.locator('.award').first).to_be_visible(); assert M.locator('.award').count() >= 1 and C.locator('.award').count() >= 1; shot(M, 11)
     shot(host, 8); L.get_by_role('button', name='Scores and stats').click(); expect(L.locator('.stats tr')).to_have_count(3); shot(host, 12); ok('awards for everyone, then the stats table'); expect(M.get_by_text('You win!')).to_be_visible(); ok('first to ten wins')
     C.get_by_role('button', name='Play again').click(); ready(); assert L.locator('.racer b').all_inner_texts() == ['0', '0']; ok('play again')
     host.get_by_role('button', name='End game').click(); expect(L).to_contain_text('Scan to buzz'); assert host.evaluate('fake.s') != 1; ok('ending stops the music')

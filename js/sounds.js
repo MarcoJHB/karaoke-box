@@ -52,6 +52,10 @@ export const SOUNDS = [
   { id: 'drums', name: 'Ba dum tss', play(c, o, t) { for (const [s, f] of [[0, 200], [0.16, 130]]) { tone(c, o, t + s, { from: f, to: f * 0.5, for: 0.16, vol: 0.8 }); noise(c, o, t + s, { from: 1800, for: 0.09, vol: 0.4 }); } noise(c, o, t + 0.42, { from: 7000, for: 0.8, vol: 0.6, type: 'highpass', q: 0.5 }); } },
 ];
 
+// A clock tick for the last seconds. The final one is higher.
+const TICK = { id: 'tick', play(c, o, t) { tone(c, o, t, { type: 'square', from: 1150, for: 0.05, vol: 0.5 }); noise(c, o, t, { from: 3200, for: 0.04, vol: 0.6 }); } };
+const LAST = { id: 'last', play(c, o, t) { tone(c, o, t, { type: 'square', from: 1720, for: 0.09, vol: 0.5 }); noise(c, o, t, { from: 4200, for: 0.05, vol: 0.6 }); } };
+
 let ctx;
 export function playSound(id, volume = 100) {
   try {
@@ -60,7 +64,7 @@ export function playSound(id, volume = 100) {
     const out = ctx.createGain();
     out.gain.value = Math.max(0.05, volume / 100) * 0.8;
     out.connect(ctx.destination);
-    (SOUNDS.find((s) => s.id === id) || SOUNDS[0]).play(ctx, out, ctx.currentTime + 0.01);
+    ([...SOUNDS, TICK, LAST].find((s) => s.id === id) || SOUNDS[0]).play(ctx, out, ctx.currentTime + 0.01);
     setTimeout(() => out.disconnect(), 2500);
   } catch { /* silent is fine */ }
 }

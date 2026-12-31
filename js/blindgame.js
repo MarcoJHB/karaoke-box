@@ -1,6 +1,6 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=myby8e57';
-import { awards } from './awards.js?v=myby8e57';
+import { Game, parts, text } from './game.js?v=mybz8f7u';
+import { awards } from './awards.js?v=mybz8f7u';
 
 export const FIRE = 3; // right answers in a row to catch fire
 const blankStats = () => ({
@@ -9,13 +9,13 @@ const blankStats = () => ({
 });
 
 export class Blind extends Game {
-  constructor(songs, options = {}) { super(songs, options); this.held = false; this.awards = []; this.clear(); }
+  constructor(songs, options = {}) { super(songs, options); this.held = false; this.awards = []; this.shown = 0; this.clear(); }
 
   clear() { this.buzzer = null; this.locked = new Set(); this.misses = []; this.result = null; this.lead = false; this.order = []; this.fire = ''; }
 
-  join(pid, name) {
+  join(pid, name, look) {
     const known = !!this.find(pid);
-    const p = super.join(pid, name);
+    const p = super.join(pid, name, look);
     if (p && !known) { p.cards = []; p.score = 0; p.wins = 0; p.stats = blankStats(); }
     return p;
   }
@@ -44,6 +44,7 @@ export class Blind extends Game {
     this.round = 0;
     this.held = false;
     this.awards = [];
+    this.shown = 0;
     this.deal();
     return true;
   }
@@ -152,17 +153,17 @@ export class Blind extends Game {
     const s = me?.stats;
     return {
       game: 'blind', phase: this.phase, round: this.round, goal: this.goal, held: this.held, tries: this.misses.length,
-      players: this.ranking().map((p) => ({ name: p.name, count: p.score || 0, on: p.on, me: p === me, turn: p === this.buzzer, fire: p.stats.streak >= FIRE })),
+      players: this.ranking().map((p) => ({ name: p.name, look: p.look, count: p.score || 0, on: p.on, me: p === me, turn: p === this.buzzer, fire: p.stats.streak >= FIRE })),
       mine: !!me && me === this.buzzer, who: this.buzzer?.name || '', locked: this.locked.has(pid),
       order: this.order.map((o) => ({ name: o.p.name, me: o.p === me, time: o.time })),
       you: s && this.phase !== 'lobby' ? { right: s.right, wrong: s.wrong + s.blank, fastest: s.right ? s.fastest : null, average: s.right ? s.total / s.right : null, streak: s.streak, best: s.best } : null,
       song: open ? { title: this.song.title, artist: this.song.artist, year: this.song.year } : null,
       result: open ? this.result : null,
-      awards: this.phase === 'won' ? this.awards.filter((a) => a.p === me).map(({ title, text: t }) => ({ title, text: t })) : [],
+      awards: this.phase === 'won' ? this.awards.slice(0, this.shown).filter((a) => a.p === me).map(({ title, text: t, emoji }) => ({ title, text: t, emoji })) : [],
     };
   }
 
-  save() { return { players: this.players.map(({ pid, name, score, wins, stats }) => ({ pid, name, score, wins, stats })), round: this.round, used: [...this.used] }; }
+  save() { return { players: this.players.map(({ pid, name, look, score, wins, stats }) => ({ pid, name, look, score, wins, stats })), round: this.round, used: [...this.used] }; }
 
   static restore(songs, s) {
     const g = new Blind(songs, { avoid: s.used });

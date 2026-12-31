@@ -1,9 +1,10 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=myby8e57';
-import { SONGS } from './songs.js?v=myby8e57';
-import { openRoom, newCode } from './link.js?v=myby8e57';
-import { read, write } from './store.js?v=myby8e57';
-import { qr, joinUrl as urlFor } from './qr.js?v=myby8e57';
+import { Game } from './game.js?v=mybz8f7u';
+import { SONGS } from './songs.js?v=mybz8f7u';
+import { openRoom, newCode } from './link.js?v=mybz8f7u';
+import { face } from './face.js?v=mybz8f7u';
+import { read, write } from './store.js?v=mybz8f7u';
+import { qr, joinUrl as urlFor } from './qr.js?v=mybz8f7u';
 
 const CLIP = 30; // seconds of music per turn
 
@@ -39,7 +40,7 @@ export function setupHitster({ h, icon, toast, engine }) {
   }
   function onMessage(conn, msg) {
     if (msg.t === 'hello') {
-      const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name);
+      const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name, msg.look);
       if (!p) { room.send(conn, { t: 'full' }); return; }
       people.set(conn, p);
       update();
@@ -169,14 +170,14 @@ export function setupHitster({ h, icon, toast, engine }) {
           h('div', { className: 'joinText' }, h('p', { className: 'big', textContent: 'Scan to play' }),
             h('p', { className: 'sub', textContent: 'Hear a song, put it in the right place on your timeline. First to 10 songs wins. Name the song and artist too, and you get to sing it.' }),
             h('p', { className: 'code' }, 'Code ', h('b', { textContent: code })),
-            h('div', { className: 'names' }, ...game.players.map((p) => h('span', { textContent: p.name }))),
+            h('div', { className: 'names' }, ...game.players.map((p) => h('span', {}, face(p.look), p.name))),
             h('button', { className: 'go', textContent: n ? 'Start game' : 'Waiting for players', disabled: !n, onclick: start }))));
       return;
     }
     const who = game.current.name;
     const r = game.result;
     if (game.phase === 'listen') {
-      layer.replaceChildren(h('p', { className: 'big', textContent: `${who}, when is this from?` }), bars(),
+      layer.replaceChildren(h('p', { className: 'big' }, face(game.current.look), `${who}, when is this from?`), bars(),
         h('p', { className: 'sub', textContent: loading ? 'Getting the next song ready' : game.current.on ? (stopped ? 'Time’s up! Press Replay on your phone to hear it again' : 'Drag it into place on your phone') : `${who}’s phone lost connection. It should come back by itself.` }), timeline());
       return;
     }
@@ -196,7 +197,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     const on = active();
     const r = game.result;
     const rows = game.players.map((p) => h('div', { className: `gplayer${on && p === game.current ? ' turn' : ''}${p.on ? '' : ' off'}` },
-      h('span', { textContent: p.name }), h('small', { textContent: !p.on ? 'Reconnecting' : on && p === game.current ? (game.phase === 'sing' ? 'Singing' : 'Playing') : '' }),
+      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Reconnecting' : on && p === game.current ? (game.phase === 'sing' ? 'Singing' : 'Playing') : '' }),
       h('b', { textContent: p.cards.length }), h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, (p.cards.length / game.goal) * 100)}%` })),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18'))));
     panel.replaceChildren(

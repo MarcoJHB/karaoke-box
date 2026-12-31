@@ -69,3 +69,10 @@ main{height:100dvh;max-width:520px;margin:auto;padding:max(14px,env(safe-area-in
 .burn{color:#ff9d2e;font-weight:800;font-size:18px}
 .award{background:var(--raise);border-radius:10px;padding:12px 14px}
 .award strong{font-size:20px;font-weight:900}
+svg.face{width:1.5em;height:1.5em;vertical-align:-.42em;margin-right:.3em}
+.score span{padding:4px 11px 4px 6px}
+.pic{display:grid;place-items:center}
+.pic svg.face{width:min(170px,24dvh);height:min(170px,24dvh);margin:0}
+.dots{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
+.center .dots button{width:40px;height:40px;padding:0;border-radius:50%;border:0}
+.dots button[aria-checked=true]{outline:3px solid #fff;outline-offset:3px}

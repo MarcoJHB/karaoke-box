@@ -1,5 +1,6 @@
-import './fresh.js?v=myby8e57';
-import { joinRoom, cleanCode, newId } from './link.js?v=myby8e57';
+import './fresh.js?v=mybz8f7u';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=mybz8f7u';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybz8f7u';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -16,6 +17,8 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 const id = store('id') || store('id', newId());
 let code = cleanCode(location.hash.slice(1));
 let name = store('name') || '';
+let look;
+try { look = cleanLook(JSON.parse(store('look'))); } catch { look = randomLook(); }
 let link = null; let state = null; let drawn = ''; let slot = -1; let sent = 0; let joined = false;
 const show = (...kids) => $('view').replaceChildren(...kids.filter(Boolean));
 const say = (t) => { $('status').textContent = t; };
@@ -26,6 +29,13 @@ function joinScreen(problem = '') {
   const who = h('input', { value: name, placeholder: 'Your name', maxLength: 16, autocomplete: 'off', 'aria-label': 'Your name' });
   const room = h('input', { value: code, placeholder: 'Code on the big screen', maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Game code' });
   const known = code.length === 6 && !problem;
+  const pic = h('div', { className: 'pic' });
+  const dots = h('div', { className: 'dots', role: 'radiogroup', 'aria-label': 'Colour' });
+  const paint = () => {
+    pic.replaceChildren(face(look));
+    dots.replaceChildren(...COLORS.map((c, i) => { const b = h('button', { type: 'button', style: `background:${c}`, onclick: () => { look = { ...look, c: i }; paint(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === look.c); b.setAttribute('aria-label', `Colour ${i + 1}`); return b; }));
+  };
+  paint();
   show(h('form', { className: 'center', onsubmit: (e) => {
     e.preventDefault();
     name = who.value.trim();
@@ -33,8 +43,9 @@ function joinScreen(problem = '') {
     if (!name) { who.focus(); return; }
     if (code.length !== 6) { room.focus(); return; }
     store('name', name);
+    store('look', JSON.stringify(look));
     enter();
-  } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, btn('Join', () => {}, 'go')));
+  } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, pic, h('button', { type: 'button', textContent: 'New face', onclick: () => { look = { ...randomLook(), c: look.c }; paint(); } }), dots, btn('Join', () => {}, 'go')));
 }
 function enter() {
   link?.close();
@@ -43,7 +54,7 @@ function enter() {
   show(h('div', { className: 'center' }, h('h1', { textContent: 'Joining' }), help));
   setTimeout(() => { help.hidden = false; }, 9000);
   drawn = 'joining';
-  link = joinRoom(code, () => ({ t: 'hello', pid: id, name }), {
+  link = joinRoom(code, () => ({ t: 'hello', pid: id, name, look }), {
     status(s) {
       if (s === 'joined') { say(''); return; }
       if (s === 'missing' && !joined) { link.close(); joinScreen('No game with that code. Check the big screen and try again.'); return; }
@@ -64,7 +75,7 @@ async function awake() { try { if (!wake && !document.hidden) { wake = await nav
 document.addEventListener('visibilitychange', () => { if (joined) awake(); });
 
 const card = (c) => h('div', { className: `card d${Math.floor(c.year / 10) % 10}` }, h('b', { textContent: c.year }), h('span', { textContent: c.title }), h('small', { textContent: c.artist }));
-const score = () => h('div', { className: 'score', id: 'score' }, ...state.players.map((p) => h('span', { className: `${p.turn ? 'turn' : ''}${p.on ? '' : ' off'}` }, `${p.fire ? '🔥' : ''}${p.me ? 'You' : p.name}`, h('b', { textContent: p.count }))));
+const score = () => h('div', { className: 'score', id: 'score' }, ...state.players.map((p) => h('span', { className: `${p.turn ? 'turn' : ''}${p.on ? '' : ' off'}` }, face(p.look), `${p.fire ? '🔥' : ''}${p.me ? 'You' : p.name}`, h('b', { textContent: p.count }))));
 const myLine = () => h('div', { className: 'line', style: 'gap:6px' }, ...state.cards.map(card));
 
 /* Blind test */
@@ -89,7 +100,7 @@ function drawBlind() {
     graceTimer = setTimeout(() => { if (state?.game === 'blind') draw(); }, grace - Date.now() + 20);
     return;
   }
-  const key = `b${s.phase}${s.round}${s.mine}${s.locked}${s.loading}${s.held}${s.tries}${s.phase === 'answer' && !s.mine ? s.order.length : ''}`;
+  const key = `b${s.phase}${s.round}${s.mine}${s.locked}${s.loading}${s.held}${s.tries}${s.phase === 'answer' && !s.mine ? s.order.length : ''}${s.awards.length}`;
   if (key === drawn) { $('score')?.replaceWith($('score').className === 'race' ? race() : score()); return; }
   drawn = key;
   awake();
@@ -126,7 +137,7 @@ function drawBlind() {
     s.mine && s.you.streak >= 3 ? h('p', { className: 'burn', textContent: `🔥 You’re on fire! ${s.you.streak} in a row` }) : null, songCard(s.song), orderList(), race(), myStats(),
     h('div', { style: 'flex:1' }), h('div', { className: 'names' }, btn('Pause', () => send({ t: 'hold', on: true })), s.mine && s.result.title && s.result.artist ? btn('Sing it', () => send({ t: 'sing' })) : null), btn('Next song', () => send({ t: 'next' }), 'go'));
   else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
-  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), ...s.awards.map((a) => h('div', { className: 'award' }, h('strong', { textContent: a.title }), h('p', { textContent: a.text }))), race(), myStats(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), s.awards.length ? null : h('p', { className: 'dim', textContent: 'Your award is coming up on the big screen.' }), ...s.awards.map((a) => h('div', { className: 'award' }, h('strong', { textContent: `${a.emoji} ${a.title}` }), h('p', { textContent: a.text }))), race(), myStats(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
 }
 
 function draw() {

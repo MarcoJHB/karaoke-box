@@ -94,8 +94,14 @@ test('awards: everybody gets one, no repeats, and they change between games', ()
     assert.equal(new Set(g.awards.map((a) => a.p)).size, n, 'one each');
     assert.ok(g.awards.length >= Math.min(n, 1) && g.awards.length <= Math.max(6, n));
     const titles = g.awards.map((a) => a.title); assert.equal(new Set(titles.filter((t) => t !== 'Good sport')).size, titles.filter((t) => t !== 'Good sport').length);
-    for (const a of g.awards) assert.ok(a.text && !/undefined|NaN|null|99\.0|Infinity/.test(a.text), a.text);
+    for (const a of g.awards) assert.ok(a.emoji && a.text && !/undefined|NaN|null|99\.0|Infinity/.test(a.text), a.text);
     mixes.add(titles.join());
   }
   assert.ok(mixes.size > 20);
+});
+test('looks: chosen ones are kept, nonsense is replaced', () => {
+  const g = new Blind(songs);
+  assert.deepEqual(g.join('a', 'A', { e: 1, m: 2, x: 3, c: 4, evil: 1 }).look, { e: 1, m: 2, x: 3, c: 4 });
+  for (const bad of [null, 5, 'x', {}, { e: 99, m: 0, x: 0, c: 0 }, { e: '1', m: 0, x: 0, c: 0 }, { e: -1, m: 0, x: 0, c: 0 }]) { const { look } = g.join(`p${JSON.stringify(bad)}`, 'B', bad); assert.ok(['e', 'm', 'x', 'c'].every((k) => Number.isInteger(look[k]))); }
+  g.start(); assert.deepEqual(Blind.restore(songs, JSON.parse(JSON.stringify(g.save()))).find('a').look, { e: 1, m: 2, x: 3, c: 4 });
 });

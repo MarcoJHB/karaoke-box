@@ -1,10 +1,11 @@
 // The laptop's side of the buzzer blind test.
-import { Blind, FIRE } from './blindgame.js?v=myby8e57';
-import { SONGS } from './songs.js?v=myby8e57';
-import { openRoom, newCode } from './link.js?v=myby8e57';
-import { qr, joinUrl } from './qr.js?v=myby8e57';
-import { SOUNDS, playSound } from './sounds.js?v=myby8e57';
-import { read, write } from './store.js?v=myby8e57';
+import { Blind, FIRE } from './blindgame.js?v=mybz8f7u';
+import { SONGS } from './songs.js?v=mybz8f7u';
+import { openRoom, newCode } from './link.js?v=mybz8f7u';
+import { qr, joinUrl } from './qr.js?v=mybz8f7u';
+import { SOUNDS, playSound } from './sounds.js?v=mybz8f7u';
+import { face, colorOf } from './face.js?v=mybz8f7u';
+import { read, write } from './store.js?v=mybz8f7u';
 
 const LISTEN = 30; // seconds of music per song, however many people have a go
 const ANSWER = 20;
@@ -40,7 +41,7 @@ export function setupBlind({ h, icon, toast, engine }) {
   }
   function onMessage(conn, msg) {
     if (msg.t === 'hello') {
-      const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name);
+      const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name, msg.look);
       if (!p) { room.send(conn, { t: 'full' }); return; }
       people.set(conn, p);
       update();
@@ -170,6 +171,7 @@ export function setupBlind({ h, icon, toast, engine }) {
   setInterval(() => {
     if (!active() || loading || waiting.length || game.held || !['answer', 'reveal'].includes(game.phase)) return;
     left -= 1;
+    if (game.phase === 'answer' && left <= 3 && left > 0) playSound(left === 1 ? 'last' : 'tick', read('settings', {}).volume ?? 100);
     if (left <= 0) {
       if (game.phase === 'reveal') next();
       // A second's grace, as the phone sends whatever was typed when its own clock runs out.
@@ -180,6 +182,13 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (el) el.textContent = game.phase === 'reveal' ? `Next song in ${left}` : left;
   }, 1000);
 
+  // The awards, one at a time. Phones only learn theirs once the big screen has shown it.
+  function onward() { game.shown += 1; wonAt = performance.now(); update(); }
+  setInterval(() => {
+    if (game?.phase !== 'won' || scores || game.shown > game.awards.length) return;
+    if (performance.now() - wonAt > (game.shown === 0 ? 4000 : 5500)) onward();
+  }, 250);
+
   function update() {
     for (const [conn, p] of people) room.send(conn, { t: 'state', ...game.view(p.pid), loading, left });
     try { sessionStorage.setItem('karaoke-box:blind', JSON.stringify(active() ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ }
@@ -188,9 +197,6 @@ export function setupBlind({ h, icon, toast, engine }) {
 
   /* Big screen */
   // A race to ten. Bars grow and rows slide past each other, and carry on smoothly if the screen is redrawn meanwhile.
-  const COLORS = ['#1fdf64', '#45b0ec', '#ec6bb4', '#f2a541', '#9d8bff', '#f0693c', '#2cc4b1', '#e8d44d', '#ff8fa3', '#7ee0ff', '#c5f06b', '#d3a4ff'];
-  const colors = new Map();
-  const colorOf = (p) => { if (!colors.has(p.pid)) colors.set(p.pid, COLORS[colors.size % COLORS.length]); return colors.get(p.pid); };
   const shown = new Map(); // player id -> { score, rank, move }
   const MOVE = 1100;
   function race() {
@@ -208,7 +214,7 @@ export function setupBlind({ h, icon, toast, engine }) {
       const width = (n) => `${Math.min(100, (n / game.goal) * 100)}%`;
       const bar = h('i', { style: `width:${width(score)};background:${colorOf(p)}` });
       const row = h('div', { className: `racer${p === game.buzzer ? ' hot' : ''}${p.stats.streak >= FIRE ? ' burning' : ''}${game.locked.has(p.pid) && game.phase === 'listen' ? ' out' : ''}${p.on ? '' : ' off'}` },
-        h('span', {}, rank === 0 && score ? crown() : null, p.stats.streak >= FIRE && game.phase !== 'lobby' ? h('u', { className: 'fire', textContent: '🔥', title: 'On fire' }) : null, h('em', { textContent: p.name })), h('div', {}, bar), h('b', { textContent: score }));
+        h('span', {}, rank === 0 && score ? crown() : null, p.stats.streak >= FIRE && game.phase !== 'lobby' ? h('u', { className: 'fire', textContent: '🔥', title: 'On fire' }) : null, h('em', { textContent: p.name }), face(p.look)), h('div', {}, bar), h('b', { textContent: score }));
       el.append(row);
       if (move && now - move.at < MOVE && !calm) {
         const from = now - move.at;
@@ -236,7 +242,7 @@ export function setupBlind({ h, icon, toast, engine }) {
         h('div', { className: 'joinText' }, h('p', { className: 'big', textContent: 'Scan to buzz' }),
           h('p', { className: 'sub', textContent: 'Hear a song, hit the buzzer first, then name it. One point for the song, one for the artist. First to 10 wins.' }),
           h('p', { className: 'code' }, 'Code ', h('b', { textContent: code })),
-          h('div', { className: 'names' }, ...game.players.map((p) => h('span', { textContent: p.name }))),
+          h('div', { className: 'names' }, ...game.players.map((p) => h('span', {}, face(p.look), p.name))),
           h('button', { className: 'go', textContent: n ? 'Start game' : 'Waiting for players', disabled: !n, onclick: start }))));
       return;
     }
@@ -253,24 +259,35 @@ export function setupBlind({ h, icon, toast, engine }) {
       return;
     }
     if (game.phase === 'answer') {
-      put(h('p', { className: 'big yes', textContent: `${game.buzzer.name} buzzed!` }), h('p', { className: 'count', id: 'blindLeft', textContent: left }), buzzes(), race());
+      put(h('p', { className: 'big yes' }, face(game.buzzer.look), `${game.buzzer.name} buzzed!`), h('p', { className: 'count', id: 'blindLeft', textContent: left }), buzzes(), race());
       return;
     }
     const s = game.song; const r = game.result; const won = game.phase === 'won'; const both = r.title && r.artist;
     if (won && !scores) {
-      const gone = performance.now() - wonAt;
-      const show = (el, n) => { el.style.animationDelay = `${1200 + n * 1100 - gone}ms`; return el; };
-      put(h('p', { className: 'big yes', textContent: `${game.buzzer.name} wins!` }),
-        h('div', { className: `awards${game.awards.length > 6 ? ' many' : ''}` }, ...game.awards.map((a, n) => show(h('div', { className: 'award' }, h('small', { textContent: a.title }), h('b', { style: `color:${colorOf(a.p)}`, textContent: a.p.name }), h('span', { textContent: a.text })), n))),
-        h('div', { className: 'actions' }, btn('Play again', start, 'go'), btn('Scores and stats', () => { scores = true; draw(); }), btn('Lobby', end)));
+      const all = game.awards;
+      const at = game.shown; // 0 is the winner on their own, then one award at a time, then the lot
+      const again = [btn('Play again', start, 'go'), btn('Scores and stats', () => { scores = true; draw(); }), btn('Lobby', end)];
+      if (at === 0) {
+        put(h('div', { className: 'spot' }, face(game.buzzer.look)), h('p', { className: 'big yes', textContent: `${game.buzzer.name} wins!` }), h('p', { className: 'sub', textContent: 'And now, the awards' }),
+          h('div', { className: 'actions' }, btn('Show me', onward, 'go')));
+      } else if (at <= all.length) {
+        const a = all[at - 1];
+        put(h('div', { className: 'spot' }, h('span', { className: 'emoji', textContent: a.emoji })), h('p', { className: 'sub title', textContent: a.title }),
+          h('p', { className: 'big', style: `color:${colorOf(a.p)}` }, face(a.p.look), a.p.name), h('p', { className: 'sub say', textContent: a.text }),
+          h('div', { className: 'actions' }, btn('Next', onward), h('span', { className: 'small', textContent: `${at} of ${all.length}` })));
+      } else {
+        put(h('p', { className: 'big yes', textContent: `${game.buzzer.name} wins!` }),
+          h('div', { className: `awards${all.length > 6 ? ' many' : ''}` }, ...all.map((a) => h('div', { className: 'award' }, h('small', {}, h('i', { textContent: a.emoji }), a.title), h('b', { style: `color:${colorOf(a.p)}`, textContent: a.p.name }), h('span', { textContent: a.text })))),
+          h('div', { className: 'actions' }, ...again));
+      }
       return;
     }
     if (won) {
       const n = (x, digits = 1) => (x === null ? '' : `${x.toFixed(digits)}s`);
       put(h('p', { className: 'big yes', textContent: `${game.buzzer.name} wins!` }),
         h('table', { className: 'stats' }, h('tr', {}, ...['', 'Points', 'Right', 'Wrong', 'Fastest', 'Average', 'Best run', 'Games won'].map((textContent) => h('th', { textContent }))),
-          ...game.ranking().map((p) => { const x = p.stats; return h('tr', {}, h('th', { style: `color:${colorOf(p)}`, textContent: p.name }), ...[p.score, x.right, x.wrong + x.blank, n(x.right ? x.fastest : null), n(x.right ? x.total / x.right : null), x.best, p.wins || 0].map((v) => h('td', { textContent: v }))); })),
-        h('div', { className: 'actions' }, btn('Play again', start, 'go'), btn('Awards', () => { scores = false; draw(); }), btn('Lobby', end)));
+          ...game.ranking().map((p) => { const x = p.stats; return h('tr', {}, h('th', { style: `color:${colorOf(p)}` }, face(p.look), p.name), ...[p.score, x.right, x.wrong + x.blank, n(x.right ? x.fastest : null), n(x.right ? x.total / x.right : null), x.best, p.wins || 0].map((v) => h('td', { textContent: v }))); })),
+        h('div', { className: 'actions' }, btn('Play again', start, 'go'), btn('Awards', () => { scores = false; game.shown = game.awards.length + 1; update(); }), btn('Lobby', end)));
       return;
     }
     const who = game.buzzer?.name;
@@ -286,10 +303,10 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (!visible) return;
     const on = active();
     const rows = game.ranking().map((p) => h('div', { className: `gplayer${on && p === game.buzzer ? ' turn' : ''}${p.on ? '' : ' off'}` },
-      h('span', { textContent: p.name }), h('small', { textContent: !p.on ? 'Reconnecting' : on && p.stats.streak >= FIRE ? '🔥' : '' }), h('b', { textContent: p.score || 0 }),
+      h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Reconnecting' : on && p.stats.streak >= FIRE ? '🔥' : '' }), h('b', { textContent: p.score || 0 }),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18')),
       h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, ((p.score || 0) / game.goal) * 100)}%;background:${colorOf(p)}` })),
-      on ? h('small', { className: 'mini', textContent: `${p.stats.right} right, ${p.stats.wrong + p.stats.blank} wrong${p.stats.right ? `, fastest ${p.stats.fastest.toFixed(1)}s` : ''}` }) : p.wins ? h('small', { className: 'mini', textContent: `Won ${p.wins} ${p.wins === 1 ? 'game' : 'games'} tonight` }) : null));
+      !on && p.wins ? h('small', { className: 'mini', textContent: `Won ${p.wins} ${p.wins === 1 ? 'game' : 'games'} tonight` }) : null));
     const near = game.phase === 'reveal' && !game.result.points ? game.misses.filter((m) => m.guess.title || m.guess.artist) : [];
     panel.replaceChildren(...[
       h('h2', { textContent: 'Blind Test' }),

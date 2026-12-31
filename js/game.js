@@ -1,5 +1,6 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { fold } from './match.js?v=myby8e57';
+import { cleanLook } from './face.js?v=mybz8f7u';
+import { fold } from './match.js?v=mybz8f7u';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -50,14 +51,14 @@ export class Game {
   get current() { return this.players[this.turn]; }
   find(pid) { return this.players.find((p) => p.pid === pid); }
 
-  join(pid, rawName) {
+  join(pid, rawName, look) {
     const known = this.find(pid);
-    if (known) { known.on = true; return known; }
+    if (known) { known.on = true; if (look) known.look = cleanLook(look, this.rand); return known; }
     if (this.players.length >= MAX_PLAYERS || !text(pid, 64)) return null;
     const base = text(rawName, 16) || 'Player';
     let name = base;
     for (let n = 2; this.players.some((p) => fold(p.name) === fold(name)); n += 1) name = `${base} ${n}`;
-    const p = { pid, name, cards: [], on: true };
+    const p = { pid, name, look: cleanLook(look, this.rand), cards: [], on: true };
     this.players.push(p);
     if (this.phase !== 'lobby') p.cards = [this.draw()];
     return p;
@@ -130,7 +131,7 @@ export class Game {
     const card = ({ title, artist, year }) => ({ title, artist, year });
     return {
       phase: this.phase, round: this.round, goal: this.goal,
-      players: this.players.map((p) => ({ name: p.name, count: p.cards.length, on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
+      players: this.players.map((p) => ({ name: p.name, look: p.look, count: p.cards.length, on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
       mine: !!me && this.phase !== 'lobby' && me === this.current, who: this.current?.name || '', cards: (me?.cards || []).map(card),
       song: open && this.song ? card(this.song) : null,
       result: open && this.result ? { ok: this.result.ok, named: this.result.named, won: this.result.won } : null,
