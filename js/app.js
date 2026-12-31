@@ -1,15 +1,15 @@
-import './fresh.js?v=mybqy2ig';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybqy2ig';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybqy2ig';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybqy2ig';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybqy2ig';
-import { searchSongs } from './catalog.js?v=mybqy2ig';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybqy2ig';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybqy2ig';
-import { KNOWN } from './known.js?v=mybqy2ig';
-import { setupHitster } from './hitster.js?v=mybqy2ig';
-import { Player, errorText } from './player.js?v=mybqy2ig';
-import { read, write } from './store.js?v=mybqy2ig';
+import './fresh.js?v=mybrewrj';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybrewrj';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybrewrj';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybrewrj';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybrewrj';
+import { searchSongs } from './catalog.js?v=mybrewrj';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybrewrj';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybrewrj';
+import { KNOWN } from './known.js?v=mybrewrj';
+import { setupHitster } from './hitster.js?v=mybrewrj';
+import { Player, errorText } from './player.js?v=mybrewrj';
+import { read, write } from './store.js?v=mybrewrj';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
