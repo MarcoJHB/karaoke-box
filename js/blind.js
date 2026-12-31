@@ -1,12 +1,12 @@
 // The laptop's side of the buzzer blind test.
-import { Blind, FIRE } from './blindgame.js?v=myc2864w';
-import { SONGS } from './songs.js?v=myc2864w';
-import { openRoom, newCode } from './link.js?v=myc2864w';
-import { qr, joinUrl } from './qr.js?v=myc2864w';
-import { SOUNDS, playSound } from './sounds.js?v=myc2864w';
-import { makeFinale, statsTable } from './finale.js?v=myc2864w';
-import { face, colorOf } from './face.js?v=myc2864w';
-import { read, write } from './store.js?v=myc2864w';
+import { Blind, FIRE } from './blindgame.js?v=myc2rjds';
+import { SONGS } from './songs.js?v=myc2rjds';
+import { openRoom, newCode } from './link.js?v=myc2rjds';
+import { qr, joinUrl } from './qr.js?v=myc2rjds';
+import { SOUNDS, playSound } from './sounds.js?v=myc2rjds';
+import { makeFinale, statsTable } from './finale.js?v=myc2rjds';
+import { face, colorOf } from './face.js?v=myc2rjds';
+import { read, write } from './store.js?v=myc2rjds';
 
 const LISTEN = 30; // seconds of music per song, however many people have a go
 const ANSWER = 20;

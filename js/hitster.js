@@ -1,11 +1,11 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=myc2864w';
-import { SONGS } from './songs.js?v=myc2864w';
-import { openRoom, newCode } from './link.js?v=myc2864w';
-import { makeFinale, statsTable } from './finale.js?v=myc2864w';
-import { face } from './face.js?v=myc2864w';
-import { read, write } from './store.js?v=myc2864w';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc2864w';
+import { Game } from './game.js?v=myc2rjds';
+import { SONGS } from './songs.js?v=myc2rjds';
+import { openRoom, newCode } from './link.js?v=myc2rjds';
+import { makeFinale, statsTable } from './finale.js?v=myc2rjds';
+import { face } from './face.js?v=myc2rjds';
+import { read, write } from './store.js?v=myc2rjds';
+import { qr, joinUrl as urlFor } from './qr.js?v=myc2rjds';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;

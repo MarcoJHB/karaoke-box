@@ -1,17 +1,17 @@
-import './fresh.js?v=myc2864w';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc2864w';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc2864w';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc2864w';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc2864w';
-import { searchSongs } from './catalog.js?v=myc2864w';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc2864w';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc2864w';
-import { KNOWN } from './known.js?v=myc2864w';
-import { setupBlind } from './blind.js?v=myc2864w';
-import { setupHitster } from './hitster.js?v=myc2864w';
-import { Player, errorText } from './player.js?v=myc2864w';
-import { SONGS } from './songs.js?v=myc2864w';
-import { read, write } from './store.js?v=myc2864w';
+import './fresh.js?v=myc2rjds';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc2rjds';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc2rjds';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc2rjds';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc2rjds';
+import { searchSongs } from './catalog.js?v=myc2rjds';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc2rjds';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc2rjds';
+import { KNOWN } from './known.js?v=myc2rjds';
+import { setupBlind } from './blind.js?v=myc2rjds';
+import { setupHitster } from './hitster.js?v=myc2rjds';
+import { Player, errorText } from './player.js?v=myc2rjds';
+import { SONGS } from './songs.js?v=myc2rjds';
+import { read, write } from './store.js?v=myc2rjds';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

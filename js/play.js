@@ -1,6 +1,6 @@
-import './fresh.js?v=myc2864w';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc2864w';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc2864w';
+import './fresh.js?v=myc2rjds';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc2rjds';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc2rjds';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -72,7 +72,7 @@ function enter() {
       if (s === 'joining') return;
       if (joined) { lost(); return; }
       tries += 1;
-      if (s === 'missing' || tries > 1) giveUp('No game with that code. Scan the code on the big screen again, or type it here.');
+      if (s === 'missing' || tries > 1) giveUp('No game with that code. Scan the big screen again, or type the code here. If the code is right, join the same Wi-Fi as the laptop.');
     },
     message(m) {
       if (m.t === 'full') { here(''); giveUp('This game is full.'); return; }
