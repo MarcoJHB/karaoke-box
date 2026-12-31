@@ -49,3 +49,10 @@ main{height:100dvh;max-width:520px;margin:auto;padding:max(14px,env(safe-area-in
 .buzz button:active:not(:disabled){transform:translateY(10px);box-shadow:0 4px 0 #a81c14}
 .buzz button:disabled{background:#333;box-shadow:0 14px 0 #1f1f1f;font-size:24px;opacity:1;color:#aaa}
 .clock{font-size:54px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.race{display:grid;gap:8px}
+.race div{display:grid;grid-template-columns:30% 1fr 2ch;gap:10px;align-items:center;font-weight:700}
+.race span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race p{height:16px;border-radius:5px;background:#222;overflow:hidden}
+.race i{display:block;height:100%;background:#777;border-radius:5px}
+.race .me i{background:var(--green)}
+.race .me span{color:var(--green)}

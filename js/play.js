@@ -1,5 +1,5 @@
-import './fresh.js?v=mybrv5ak';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybrv5ak';
+import './fresh.js?v=mybsv5vr';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybsv5vr';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -69,10 +69,19 @@ const myLine = () => h('div', { className: 'line', style: 'gap:6px' }, ...state.
 
 /* Blind test */
 let blindTimer; let deadline = 0;
+const counts = new Map();
+const race = () => h('div', { className: 'race', id: 'score' }, ...state.players.map((p) => {
+  const w = (n) => `${Math.min(100, (n / state.goal) * 100)}%`;
+  const bar = h('i', { style: `width:${w(p.count)}` });
+  const was = counts.get(p.name) ?? p.count;
+  if (was !== p.count) bar.animate([{ width: w(was) }, { width: w(p.count) }], { duration: 900, easing: 'ease-out' });
+  counts.set(p.name, p.count);
+  return h('div', { className: p.me ? 'me' : '' }, h('span', { textContent: p.me ? 'You' : p.name }), h('p', {}, bar), h('b', { textContent: p.count }));
+}));
 function drawBlind() {
   const s = state;
   const key = `b${s.phase}${s.round}${s.mine}${s.locked}${s.loading}`;
-  if (key === drawn) { $('score')?.replaceWith(score()); return; }
+  if (key === drawn) { $('score')?.replaceWith($('score').className === 'race' ? race() : score()); return; }
   drawn = key;
   awake();
   clearInterval(blindTimer);
@@ -100,10 +109,10 @@ function drawBlind() {
     deadline = Date.now() + s.left * 1000;
     blindTimer = setInterval(() => { const n = Math.ceil((deadline - Date.now()) / 1000); clock.textContent = Math.max(0, n); if (n <= 0) go(); }, 200);
   } else if (s.phase === 'answer') show(score(), h('div', { className: 'center' }, h('h1', { textContent: `${s.who} buzzed first` }), h('p', { className: 'dim', textContent: s.locked ? 'You’re out for this song.' : 'Stay ready. If they miss, you can still buzz.' })));
-  else if (s.phase === 'reveal') show(h('h1', { className: s.result.points ? 'yes' : 'no', textContent: s.result.points ? `${s.mine ? 'You get' : `${s.who} gets`} ${s.result.points === 2 ? '2 points' : '1 point'}!` : 'Nobody got it' }), card(s.song), score(),
+  else if (s.phase === 'reveal') show(h('h1', { className: s.result.points ? 'yes' : 'no', textContent: s.result.points ? `${s.mine ? 'You get' : `${s.who} gets`} ${s.result.points === 2 ? '2 points' : '1 point'}!` : 'Nobody got it' }), card(s.song), race(),
     h('div', { style: 'flex:1' }), s.mine && s.result.title && s.result.artist ? btn('Sing it', () => send({ t: 'sing' })) : null, btn('Next song', () => send({ t: 'next' }), 'go'));
   else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
-  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), card(s.song), score(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), card(s.song), race(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
 }
 
 function draw() {

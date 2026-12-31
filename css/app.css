@@ -129,12 +129,26 @@ nav b{color:var(--green)}
 .bars i:nth-child(2n){animation-duration:.7s}.bars i:nth-child(3n){animation-duration:1.3s;animation-delay:-.5s}.bars i:nth-child(4n){animation-delay:-.8s}
 .bars.still i{animation:none;height:9px;background:#555}
 @keyframes bar{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
-.board{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:900px}
-.board div{background:var(--raise);border-radius:8px;padding:8px 16px;font-size:clamp(15px,4cqh,24px);font-weight:700;display:flex;gap:12px;align-items:baseline}
-.board b{color:var(--green);font-size:1.3em}
-.board .out{opacity:.4;text-decoration:line-through}
-.board .hot{background:var(--green);color:#000}
-.board .hot b{color:#000}
+.race{--gap:6px;--row:min(44px,9cqh,calc(40cqh/var(--n)));display:grid;gap:var(--gap);width:min(860px,100%)}
+.race.many{--gap:4px;--row:min(40px,calc(33cqh/var(--n)))}
+#blind:has(.many){gap:min(1.9cqh,16px);padding:12px 20px}
+#blind:has(.many) .reveal img{height:15cqh}
+#blind:has(.many) .reveal b{font-size:8cqh}
+.racer{height:var(--row);display:grid;grid-template-columns:minmax(80px,24%) minmax(0,1fr) 2ch;gap:14px;align-items:center;font-size:calc(var(--row)*.56);font-weight:700;border-radius:8px;position:relative}
+.racer span{display:flex;gap:.35em;align-items:center;justify-content:flex-end;min-width:0}
+.racer em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.racer svg{width:1em;height:1em;color:#ffd23f;flex:none}
+.racer div{height:72%;background:#222;border-radius:6px;overflow:hidden}
+.racer i{display:block;height:100%;border-radius:6px;min-width:0}
+.racer b{font-size:1.15em;font-variant-numeric:tabular-nums;text-align:left}
+.racer.out{opacity:.35}
+.racer.off em{opacity:.5}
+.racer.hot em{color:var(--green)}
+.sounds{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.sounds h3{grid-column:1/-1;margin-bottom:4px}
+.sounds button{white-space:normal;line-height:1.15;text-align:left;background:none;font-weight:500;border-radius:6px;padding:7px 10px;color:var(--dim)}
+.sounds button:hover{background:var(--hover);color:#fff}
+.sounds button[aria-checked=true]{background:var(--hover);color:var(--green);font-weight:700}
 .count{font-size:clamp(40px,18cqh,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .reveal{display:flex;gap:18px;align-items:center;text-align:left}
 .reveal img{height:min(26cqh,150px);border-radius:8px;aspect-ratio:16/9;object-fit:cover}

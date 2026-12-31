@@ -1,10 +1,10 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=mybrv5ak';
+import { Game, parts, text } from './game.js?v=mybsv5vr';
 
 export class Blind extends Game {
   constructor(songs, options = {}) { super(songs, options); this.clear(); }
 
-  clear() { this.buzzer = null; this.locked = new Set(); this.misses = []; this.result = null; }
+  clear() { this.buzzer = null; this.locked = new Set(); this.misses = []; this.result = null; this.lead = false; }
 
   join(pid, name) {
     const known = !!this.find(pid);
@@ -18,6 +18,15 @@ export class Blind extends Game {
     this.locked.delete(p.pid);
     this.misses = this.misses.filter((m) => m.p !== p);
     if (this.buzzer === p && this.phase === 'answer') { this.buzzer = null; this.phase = 'listen'; }
+  }
+
+  // Best first. On equal points whoever got there first stays ahead, so a swap is always earned.
+  ranking() {
+    const was = this.order || [];
+    const at = (p) => { const i = was.indexOf(p.pid); return i < 0 ? 99 : i; };
+    const list = this.players.map((p, i) => [p, i]).sort(([a, i], [b, j]) => (b.score || 0) - (a.score || 0) || at(a) - at(b) || i - j).map(([p]) => p);
+    this.order = list.map((p) => p.pid);
+    return list;
   }
 
   start() {
@@ -61,7 +70,10 @@ export class Blind extends Game {
   }
 
   score(p, points, got) {
+    const before = this.ranking()[0];
+    const top = before.score;
     p.score += points;
+    this.lead = this.ranking()[0] === p && (before !== p || !top);
     this.buzzer = p;
     this.result = { points, title: got.title, artist: got.artist };
     this.phase = p.score >= this.goal ? 'won' : 'reveal';
@@ -83,7 +95,7 @@ export class Blind extends Game {
     const me = this.find(pid);
     return {
       game: 'blind', phase: this.phase, round: this.round, goal: this.goal,
-      players: this.players.map((p) => ({ name: p.name, count: p.score, on: p.on, me: p === me, turn: p === this.buzzer })),
+      players: this.ranking().map((p) => ({ name: p.name, count: p.score || 0, on: p.on, me: p === me, turn: p === this.buzzer })),
       mine: !!me && me === this.buzzer, who: this.buzzer?.name || '', locked: this.locked.has(pid),
       song: open ? { title: this.song.title, artist: this.song.artist, year: this.song.year } : null,
       result: open ? this.result : null,

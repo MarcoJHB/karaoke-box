@@ -1,16 +1,16 @@
-import './fresh.js?v=mybrv5ak';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybrv5ak';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybrv5ak';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybrv5ak';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybrv5ak';
-import { searchSongs } from './catalog.js?v=mybrv5ak';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybrv5ak';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybrv5ak';
-import { KNOWN } from './known.js?v=mybrv5ak';
-import { setupBlind } from './blind.js?v=mybrv5ak';
-import { setupHitster } from './hitster.js?v=mybrv5ak';
-import { Player, errorText } from './player.js?v=mybrv5ak';
-import { read, write } from './store.js?v=mybrv5ak';
+import './fresh.js?v=mybsv5vr';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybsv5vr';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybsv5vr';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybsv5vr';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybsv5vr';
+import { searchSongs } from './catalog.js?v=mybsv5vr';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybsv5vr';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybsv5vr';
+import { KNOWN } from './known.js?v=mybsv5vr';
+import { setupBlind } from './blind.js?v=mybsv5vr';
+import { setupHitster } from './hitster.js?v=mybsv5vr';
+import { Player, errorText } from './player.js?v=mybsv5vr';
+import { read, write } from './store.js?v=mybsv5vr';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

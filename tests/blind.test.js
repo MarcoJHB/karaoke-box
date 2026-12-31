@@ -44,3 +44,14 @@ test('leaving mid-answer, joining late, saving', () => {
   assert.equal(g.join('d', 'D').score, 0); g.find('c').score = 4;
   const r = Blind.restore(songs, JSON.parse(JSON.stringify(g.save()))); assert.equal(r.find('c').score, 4); r.deal(); assert.equal(r.phase, 'listen');
 });
+test('ranking: ties keep their order, overtaking swaps and takes the lead', () => {
+  const g = game('a', 'b', 'c');
+  const win = (p, title, artist) => { if (g.phase !== 'listen') g.next(); g.buzz(p, g.round); g.answer(p, { round: g.round, title: title ? g.song.title : '', artist: artist ? g.song.artist : '' }); return g.lead; };
+  const order = () => g.ranking().map((p) => p.pid).join('');
+  assert.equal(order(), 'abc');
+  assert.equal(win('b', 1, 1), true); assert.equal(order(), 'bac');
+  assert.equal(win('c', 1, 1), false, 'level is not a lead'); assert.equal(order(), 'bca');
+  assert.equal(win('b', 0, 1), false, 'already ahead');
+  assert.equal(win('c', 1, 1), true); assert.equal(order(), 'cba');
+  assert.deepEqual(g.view('a').players.map((p) => p.name), ['c', 'b', 'a']);
+});

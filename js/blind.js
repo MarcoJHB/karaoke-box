@@ -1,9 +1,10 @@
 // The laptop's side of the buzzer blind test.
-import { Blind } from './blindgame.js?v=mybrv5ak';
-import { SONGS } from './songs.js?v=mybrv5ak';
-import { openRoom, newCode } from './link.js?v=mybrv5ak';
-import { qr, joinUrl } from './qr.js?v=mybrv5ak';
-import { read, write } from './store.js?v=mybrv5ak';
+import { Blind } from './blindgame.js?v=mybsv5vr';
+import { SONGS } from './songs.js?v=mybsv5vr';
+import { openRoom, newCode } from './link.js?v=mybsv5vr';
+import { qr, joinUrl } from './qr.js?v=mybsv5vr';
+import { SOUNDS, playSound } from './sounds.js?v=mybsv5vr';
+import { read, write } from './store.js?v=mybsv5vr';
 
 const LISTEN = 45; // seconds of music before a song is given up
 const ANSWER = 20;
@@ -89,18 +90,8 @@ export function setupBlind({ h, icon, toast, engine }) {
     });
   }
 
-  let sound;
-  function honk() {
-    try {
-      sound ||= new AudioContext();
-      const t = sound.currentTime;
-      const gain = sound.createGain();
-      gain.gain.setValueAtTime(0.16, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      gain.connect(sound.destination);
-      for (const f of [220, 277]) { const o = sound.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(gain); o.start(t); o.stop(t + 0.45); }
-    } catch { /* silent is fine */ }
-  }
+  const chosen = () => read('buzzer', 'gameshow');
+  const honk = (id = chosen()) => playSound(id, read('settings', {}).volume ?? 100);
   // Slower connections would lose every close race. So wait a moment, take each phone's delay
   // into account, and give it to whoever really pressed first.
   function buzz(p, msg) {
@@ -140,6 +131,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (engine.busy()) engine.release();
     const { players } = game;
     game = fresh();
+    shown.clear();
     game.players = players.filter((p) => p.on).map((p) => ({ ...p, score: 0 }));
     update();
   }
@@ -164,7 +156,39 @@ export function setupBlind({ h, icon, toast, engine }) {
   }
 
   /* Big screen */
-  const board = () => h('div', { className: 'board' }, ...[...game.players].sort((a, b) => b.score - a.score).map((p) => h('div', { className: p === game.buzzer ? 'hot' : game.locked.has(p.pid) && game.phase === 'listen' ? 'out' : '' }, p.name, h('b', { textContent: p.score }))));
+  // A race to ten. Bars grow and rows slide past each other, and carry on smoothly if the screen is redrawn meanwhile.
+  const COLORS = ['#1fdf64', '#45b0ec', '#ec6bb4', '#f2a541', '#9d8bff', '#f0693c', '#2cc4b1', '#e8d44d', '#ff8fa3', '#7ee0ff', '#c5f06b', '#d3a4ff'];
+  const colors = new Map();
+  const colorOf = (p) => { if (!colors.has(p.pid)) colors.set(p.pid, COLORS[colors.size % COLORS.length]); return colors.get(p.pid); };
+  const shown = new Map(); // player id -> { score, rank, move }
+  const MOVE = 1100;
+  function race() {
+    const list = game.ranking();
+    const now = performance.now();
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = h('div', { className: `race${list.length > 5 ? ' many' : ''}` });
+    el.style.setProperty('--n', list.length);
+    list.forEach((p, rank) => {
+      const score = p.score || 0;
+      const was = shown.get(p.pid);
+      let move = was?.move;
+      if (was && (was.score !== score || was.rank !== rank)) move = { score: was.score, rank: was.rank, at: now };
+      shown.set(p.pid, { score, rank, move });
+      const width = (n) => `${Math.min(100, (n / game.goal) * 100)}%`;
+      const bar = h('i', { style: `width:${width(score)};background:${colorOf(p)}` });
+      const row = h('div', { className: `racer${p === game.buzzer ? ' hot' : ''}${game.locked.has(p.pid) && game.phase === 'listen' ? ' out' : ''}${p.on ? '' : ' off'}` },
+        h('span', {}, rank === 0 && score ? crown() : null, h('em', { textContent: p.name })), h('div', {}, bar), h('b', { textContent: score }));
+      el.append(row);
+      if (move && now - move.at < MOVE && !calm) {
+        const from = now - move.at;
+        const run = (node, frames) => { const a = node.animate(frames, { duration: MOVE, easing: 'cubic-bezier(.3,1.25,.5,1)' }); a.currentTime = from; };
+        if (move.score !== score) run(bar, [{ width: width(move.score) }, { width: width(score) }]);
+        if (move.rank !== rank) { run(row, [{ transform: `translateY(calc(${move.rank - rank} * (100% + var(--gap))))` }, { transform: 'none' }]); if (move.rank > rank) row.style.zIndex = 1; }
+      }
+    });
+    return el;
+  }
+  const crown = () => icon('M4 18h16l1.2-10-5.2 3.6L12 5l-4 6.6L2.8 8z', true);
   const bars = () => h('div', { className: `bars${loading || game.phase !== 'listen' ? ' still' : ''}`, 'aria-hidden': 'true' }, ...Array.from({ length: 9 }, () => h('i')));
   const said = (g) => [g.title, g.artist].filter(Boolean).join(' by ') || 'nothing';
   function drawLayer() {
@@ -188,37 +212,39 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (game.phase === 'listen') {
       const last = game.misses[game.misses.length - 1];
       layer.replaceChildren(h('p', { className: 'big', textContent: last ? `Not ${last.p.name}’s day. Anyone else?` : 'Know it? Buzz!' }), bars(),
-        h('p', { className: 'sub' }, loading ? 'Getting the next song ready' : h('span', {}, 'Time left ', h('strong', { id: 'blindLeft', textContent: left }))), board());
+        h('p', { className: 'sub' }, loading ? 'Getting the next song ready' : h('span', {}, 'Time left ', h('strong', { id: 'blindLeft', textContent: left }))), race());
       return;
     }
     if (game.phase === 'answer') {
       layer.replaceChildren(h('p', { className: 'big yes', textContent: `${game.buzzer.name} buzzed!` }), h('p', { className: 'count', id: 'blindLeft', textContent: left }),
-        h('p', { className: 'sub', textContent: 'Type the song and the artist' }), board());
+        h('p', { className: 'sub', textContent: 'Type the song and the artist' }), race());
       return;
     }
     const s = game.song; const r = game.result; const won = game.phase === 'won'; const both = r.title && r.artist;
     layer.replaceChildren(
       h('p', { className: `big ${r.points ? 'yes' : 'no'}`, textContent: won ? `${game.buzzer.name} wins!` : r.points ? `${r.points === 2 ? '2 points' : '1 point'} for ${game.buzzer.name}!` : 'Nobody got it' }),
       h('div', { className: 'reveal' }, h('img', { src: `https://i.ytimg.com/vi/${s.id}/mqdefault.jpg`, alt: '' }), h('div', {}, h('b', { textContent: s.year }), h('span', { textContent: s.title }), h('small', { textContent: s.artist }))),
-      h('p', { className: 'sub', textContent: r.points === 1 ? `Got the ${r.title ? 'song' : 'artist'}, not the ${r.title ? 'artist' : 'song'}.` : '' }), board(),
+      h('p', { className: 'sub' }, game.lead && !won ? h('strong', { textContent: `${game.buzzer.name} takes the lead! ` }) : null, r.points === 1 ? `Got the ${r.title ? 'song' : 'artist'}, not the ${r.title ? 'artist' : 'song'}.` : ''), race(),
       h('div', { className: 'actions' }, ...(won ? [btn('Play again', start, 'go'), btn('Back to the lobby', end)]
         : [btn('Next song', next, 'go'), both ? btn('Sing it', sing) : null, h('span', { className: 'small', id: 'blindLeft', textContent: `Next song in ${left}` })].filter(Boolean))));
   }
   function drawPanel() {
     if (!visible) return;
     const on = active();
-    const rows = game.players.map((p) => h('div', { className: `gplayer${on && p === game.buzzer ? ' turn' : ''}${p.on ? '' : ' off'}` },
+    const rows = game.ranking().map((p) => h('div', { className: `gplayer${on && p === game.buzzer ? ' turn' : ''}${p.on ? '' : ' off'}` },
       h('span', { textContent: p.name }), h('small', { textContent: p.on ? '' : 'Reconnecting' }), h('b', { textContent: p.score || 0 }),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18')),
-      h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, ((p.score || 0) / game.goal) * 100)}%` }))));
+      h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, ((p.score || 0) / game.goal) * 100)}%;background:${colorOf(p)}` }))));
     const near = game.phase === 'reveal' && !game.result.points ? game.misses.filter((m) => m.guess.title || m.guess.artist) : [];
     panel.replaceChildren(...[
       h('h2', { textContent: 'Blind Test' }),
       h('p', { className: 'small', textContent: on ? `First to ${game.goal} points wins. Late? Scan to join in.` : 'Everyone’s phone is a buzzer.' }),
       h('div', { className: 'gplayers' }, ...(rows.length ? rows : [h('p', { className: 'small', textContent: 'Nobody has joined yet.' })])),
+      on ? null : h('div', { className: 'sounds', role: 'radiogroup', 'aria-label': 'Buzzer sound' }, h('h3', { textContent: 'Buzzer sound' }),
+        ...SOUNDS.map((x) => { const b = h('button', { textContent: x.name, onclick: () => { write('buzzer', x.id); honk(x.id); drawPanel(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', x.id === chosen()); return b; })),
       ...near.map((m) => h('button', { style: 'white-space:normal', textContent: `Count ${m.p.name}’s “${said(m.guess)}”`, onclick: () => { game.allow(m); left = NEXT; update(); } })),
       ...(on ? [game.phase === 'sing' ? btn('Done singing', next, 'go') : btn('Skip this song', next), btn('End game', end),
-        h('div', { className: 'miniqr' }, qr(joinUrl(code)), h('span', {}, 'Code ', h('b', { textContent: code })))] : [])]);
+        h('div', { className: 'miniqr' }, qr(joinUrl(code)), h('span', {}, 'Code ', h('b', { textContent: code })))] : [])].filter(Boolean));
   }
   function draw() { if (game) { drawLayer(); drawPanel(); } }
   function resume() {
