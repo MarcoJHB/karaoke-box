@@ -25,10 +25,17 @@ try:
     def say(x, t, a): x.get_by_label('Song').fill(t); x.get_by_label('Artist').fill(a); x.get_by_role('button', name='Send').click()
     ready(); s = song(); assert host.evaluate('fake.from') == 60
     assert s[1] not in host.inner_text('body') + host.title() + M.inner_text('body'); shot(host, 2); shot(M, 3); ok('hidden song plays, buzzers live')
-    buzz(M).tap(); expect(L).to_contain_text('Marco buzzed!'); assert host.evaluate('fake.s') == 2; expect(C.get_by_text('Marco buzzed first')).to_be_visible(); shot(host, 4); shot(M, 5); ok('buzz stops the music')
+    P = lambda x: x.get_by_role('button', name='Pause')
+    host.wait_for_timeout(1500); P(M).tap(); expect(L).to_contain_text('Paused'); assert host.evaluate('fake.s') == 2; at = host.evaluate('fake.t'); expect(C.get_by_text('Nobody can buzz')).to_be_visible(); host.wait_for_timeout(1200); assert host.evaluate('fake.t') == at; shot(host, 10)
+    C.get_by_role('button', name='Carry on').tap(); expect(buzz(M)).to_be_enabled(); assert host.evaluate('fake.s') == 1; host.get_by_role('button', name='Pause', exact=True).click(); expect(L).to_contain_text('Paused'); L.get_by_role('button', name='Carry on').click(); ready(); ok('pause and carry on, from a phone or the laptop')
+    buzz(M).tap(); expect(L).to_contain_text('Marco buzzed!'); assert host.evaluate('fake.s') == 2; shot(M, 5); ok('buzz stops the music')
+    C.get_by_role('button', name='BUZZ').count() and buzz(C).tap(); expect(L.locator('.order span')).to_have_count(2); expect(L.locator('.order')).to_contain_text('Camille+'); shot(host, 4); ok('buzz order shows who was second, and by how much')
     say(M, 'wrong', 'answer'); expect(L).to_contain_text('Anyone else?'); assert host.evaluate('fake.s') == 1; expect(M.get_by_role('button', name='You’re out')).to_be_disabled(); ok('a miss locks you out and the music carries on')
     buzz(C).tap(); say(C, s[1].lower(), s[0].lower()); expect(L).to_contain_text('2 points for Camille!'); expect(L.locator('.reveal')).to_contain_text(s[1]); assert host.evaluate('fake.s') == 1; assert host.locator('.racer em').all_inner_texts() == ['Camille', 'Marco']; expect(L).to_contain_text('Camille takes the lead!'); host.wait_for_timeout(350); shot(host, 6); assert host.evaluate("document.querySelector('#blind .race').getAnimations({subtree:true}).length") >= 3; host.wait_for_timeout(1000); shot(host, 9); shot(C, 7); ok('the other player steals it for 2 points')
     C.get_by_role('button', name='Sing it').click(); expect(L).to_be_hidden(); expect(host.locator('#title')).to_have_text(s[1]); C.get_by_role('button', name='Done singing').click(); ok('and can sing it')
+    ready(); host.evaluate('fake.seekTo(89)'); expect(L).to_contain_text('Nobody got it', timeout=5000); assert host.evaluate('fake.s') == 2 and host.evaluate('fake.t') < 91; ok('music stops for good after 30 seconds')
+    big, small = (L.locator(f'.reveal {x}').evaluate('e=>parseFloat(getComputedStyle(e).fontSize)') for x in ('b', 'small')); assert L.locator('.reveal b').inner_text().startswith('Tune') and L.locator('.reveal small').inner_text().isdigit() and big > small * 1.7; ok('song and artist big, year small')
+    M.get_by_role('button', name='Next song').click()
     ready(); s = song(); buzz(M).tap(); say(M, s[1], ''); expect(L).to_contain_text('1 point for Marco!'); expect(L).to_contain_text('Got the song, not the artist'); M.get_by_role('button', name='Next song').click(); ok('half an answer is 1 point')
     ready()  # both press at once: the slower line must not lose for being slow
     M.evaluate("window.go=()=>document.querySelector('.buzz button').dispatchEvent(new PointerEvent('pointerdown'))"); C.evaluate("window.go=()=>document.querySelector('.buzz button').dispatchEvent(new PointerEvent('pointerdown'))")
@@ -40,13 +47,17 @@ try:
     expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); ok('the laptop can reload mid-game')
     host.get_by_role('button', name='Hitster').click(); expect(host.locator('#game')).to_contain_text('Scan to play'); host.get_by_role('button', name='Blind Test').click(); expect(L).to_be_visible(); ok('looking at Hitster doesn’t disturb the game')
     ready(); buzz(M).tap(); expect(M.get_by_label('Song')).to_be_visible(); M.get_by_label('Song').fill(song()[1]); expect(L).to_contain_text('for Marco!' , timeout=26000); ok('time runs out: what was typed still counts')
+    fired = False
     for _ in range(8):
         if 'wins!' in L.inner_text(): break
-        M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal')).to_be_visible()
-    expect(L).to_contain_text('Marco wins!'); expect(M.get_by_text('You win!')).to_be_visible(); shot(host, 8); ok('first to ten wins')
+        M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal, .awards').first).to_be_visible()
+        if 'on fire' in L.inner_text() and not fired: fired = True; expect(M.get_by_text('You’re on fire!')).to_be_visible(); assert L.locator('.fire').count() == 1; host.wait_for_timeout(1200); shot(host, 13); shot(M, 14); ok('three in a row catches fire')
+    expect(L).to_contain_text('Marco wins!'); assert L.locator('.award').count() >= 3; host.wait_for_timeout(8500); print(L.locator('.awards').inner_text().replace('\n', ' | ')); assert M.locator('.award').count() >= 1 and C.locator('.award').count() >= 1; shot(M, 11)
+    shot(host, 8); L.get_by_role('button', name='Scores and stats').click(); expect(L.locator('.stats tr')).to_have_count(3); shot(host, 12); ok('awards for everyone, then the stats table'); expect(M.get_by_text('You win!')).to_be_visible(); ok('first to ten wins')
     C.get_by_role('button', name='Play again').click(); ready(); assert L.locator('.racer b').all_inner_texts() == ['0', '0']; ok('play again')
     host.get_by_role('button', name='End game').click(); expect(L).to_contain_text('Scan to buzz'); assert host.evaluate('fake.s') != 1; ok('ending stops the music')
     assert not errors, errors; ok('no errors in the console'); b.close()
 finally:
     broker.terminate(); relay.terminate()
+assert fired
 print(f'{passed} checks passed')

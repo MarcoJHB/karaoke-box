@@ -1,5 +1,5 @@
 // Browsers can keep an old page while loading new code. If the two don't match, fetch both again once.
-export const BUILD = 'mybvl5tg';
+export const BUILD = 'myby8e57';
 if (typeof document !== 'undefined') {
   // Don't run inside someone else's page, where clicks could be tricked.
   if (window.top !== window.self) { document.body?.replaceChildren(); await new Promise(() => {}); }

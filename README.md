@@ -29,7 +29,7 @@ There are about 400 US hits, with several from every year since 1960. Phones tal
 
 ## Blind Test mode
 
-Everyone's phone is a buzzer. A hidden song plays, the first to buzz stops it and has 20 seconds to type the song and artist, for a point each. Miss, and you're out for that song while the music carries on. First to 10 points wins. Phones on slower connections get their delay taken into account, so close races stay fair.
+Everyone's phone is a buzzer. A hidden song plays, the first to buzz stops it and has 20 seconds to type the song and artist, for a point each. Miss, and you're out for that song while the music carries on. First to 10 points wins. Each song plays for 30 seconds at most. The screen shows who buzzed when, three right in a row sets you on fire, and the game ends with stats and silly awards. Anyone can pause between answers. Phones on slower connections get their delay taken into account, so close races stay fair.
 
 ## Lyric timing
 

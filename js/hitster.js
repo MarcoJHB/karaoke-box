@@ -1,9 +1,9 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=mybvl5tg';
-import { SONGS } from './songs.js?v=mybvl5tg';
-import { openRoom, newCode } from './link.js?v=mybvl5tg';
-import { read, write } from './store.js?v=mybvl5tg';
-import { qr, joinUrl as urlFor } from './qr.js?v=mybvl5tg';
+import { Game } from './game.js?v=myby8e57';
+import { SONGS } from './songs.js?v=myby8e57';
+import { openRoom, newCode } from './link.js?v=myby8e57';
+import { read, write } from './store.js?v=myby8e57';
+import { qr, joinUrl as urlFor } from './qr.js?v=myby8e57';
 
 const CLIP = 30; // seconds of music per turn
 

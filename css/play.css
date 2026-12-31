@@ -56,3 +56,16 @@ main{height:100dvh;max-width:520px;margin:auto;padding:max(14px,env(safe-area-in
 .race i{display:block;height:100%;background:#777;border-radius:5px}
 .race .me i{background:var(--green)}
 .race .me span{color:var(--green)}
+.quiet{background:none;color:var(--dim);padding:8px}
+.order{display:grid;gap:4px}
+.order p{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;background:var(--raise);border-radius:8px;padding:7px 12px}
+.order span{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.order small{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.order .me span{color:var(--green)}
+.card.named{display:block;padding:12px 14px}
+.card.named span{display:block;font-size:24px;font-weight:900;line-height:1.1;white-space:normal}
+.card.named strong{display:block;font-size:18px}
+.card.named small{font-size:13px}
+.burn{color:#ff9d2e;font-weight:800;font-size:18px}
+.award{background:var(--raise);border-radius:10px;padding:12px 14px}
+.award strong{font-size:20px;font-weight:900}

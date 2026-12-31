@@ -1,17 +1,17 @@
-import './fresh.js?v=mybvl5tg';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybvl5tg';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybvl5tg';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybvl5tg';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybvl5tg';
-import { searchSongs } from './catalog.js?v=mybvl5tg';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybvl5tg';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybvl5tg';
-import { KNOWN } from './known.js?v=mybvl5tg';
-import { setupBlind } from './blind.js?v=mybvl5tg';
-import { setupHitster } from './hitster.js?v=mybvl5tg';
-import { Player, errorText } from './player.js?v=mybvl5tg';
-import { SONGS } from './songs.js?v=mybvl5tg';
-import { read, write } from './store.js?v=mybvl5tg';
+import './fresh.js?v=myby8e57';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myby8e57';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myby8e57';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myby8e57';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myby8e57';
+import { searchSongs } from './catalog.js?v=myby8e57';
+import { findVideo, rememberVideo } from './findvideo.js?v=myby8e57';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myby8e57';
+import { KNOWN } from './known.js?v=myby8e57';
+import { setupBlind } from './blind.js?v=myby8e57';
+import { setupHitster } from './hitster.js?v=myby8e57';
+import { Player, errorText } from './player.js?v=myby8e57';
+import { SONGS } from './songs.js?v=myby8e57';
+import { read, write } from './store.js?v=myby8e57';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -92,7 +92,7 @@ const player = new Player($('video'), {
     if (s === 0) { if (guest) guest.ended(); else finishSong(); return; }
     setPlayIcon(s === 1 || s === 3);
     if (s === 1 || s === 2) $('frame').classList.toggle('halted', s === 2);
-    if (s === 1) { misfires = 0; guest?.playing(); }
+    if (s === 1) { misfires = 0; if (guest) { guest.began ||= performance.now(); guest.playing(); } }
     if (s === 1) stayAwake();
   },
   error(code) { if (phase === 'playing') fail('This video won’t play', errorText(code)); },
@@ -658,7 +658,7 @@ tabs.forEach((b, i) => {
   });
 });
 
-const togglePlay = () => { if (phase === 'playing' && player.p) player.toggle(); else if (phase === 'playing' || phase === 'finding' || guest) return; else if (queue.length) play(queue[0]); else if (settings.shuffle) playRandom(); };
+const togglePlay = () => { if (guest?.toggle?.()) return; if (phase === 'playing' && player.p) player.toggle(); else if (phase === 'playing' || phase === 'finding' || guest) return; else if (queue.length) play(queue[0]); else if (settings.shuffle) playRandom(); };
 const next = () => { if (guest) return; if (queue.length) play(queue[0]); else if (settings.shuffle) playRandom(); else if (phase === 'playing') endSong(); };
 function toggleShuffle() {
   if (guest) return;
@@ -816,7 +816,9 @@ const engine = {
     play({ uid: uid(), kind: 'video', duration: 0, singer: '', thumb: thumb(song.videoId), ...song }, true);
   },
   pause() { if (guest) player.pause(); },
-  heard: () => (guest && player.playing ? player.raw - guest.from : 0), // seconds of the clip so far
+  // YouTube can report the last song's time for a moment after a change, so the first two seconds don't count.
+  at: () => (guest && guest.began && performance.now() - guest.began > 2000 ? player.raw - guest.from : 0), // where the clip is, paused or not
+  heard: () => (guest && player.playing ? engine.at() : 0), // seconds of the clip so far
   resume() { if (guest) player.p?.playVideo(); },
   replay() { if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
   reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },
