@@ -1,0 +1,386 @@
+Little Richard|Tutti Frutti|1955|en
+Elvis Presley|Hound Dog|1956|en
+Johnny Cash|I Walk the Line|1956|en
+Elvis Presley|Jailhouse Rock|1957|en
+Jerry Lee Lewis|Great Balls of Fire|1957|en
+Chuck Berry|Johnny B. Goode|1958|en
+Ritchie Valens|La Bamba|1958|en
+The Everly Brothers|All I Have to Do Is Dream|1958|en
+Bobby Darin|Mack the Knife|1959|en
+Ben E. King|Stand by Me|1961|en
+Elvis Presley|Can't Help Falling in Love|1961|en
+The Beatles|Twist and Shout|1963|en
+Roy Orbison|Oh, Pretty Woman|1964|en
+The Animals|The House of the Rising Sun|1964|en
+The Beatles|Help!|1965|en
+The Beatles|Yesterday|1965|en
+The Rolling Stones|(I Can't Get No) Satisfaction|1965|en
+The Mamas & the Papas|California Dreamin'|1965|en
+The Beach Boys|Good Vibrations|1966|en
+The Rolling Stones|Paint It, Black|1966|en
+The Supremes|You Can't Hurry Love|1966|en
+The Monkees|I'm a Believer|1966|en
+Aretha Franklin|Respect|1967|en
+Louis Armstrong|What a Wonderful World|1967|en
+Marvin Gaye & Tammi Terrell|Ain't No Mountain High Enough|1967|en
+Van Morrison|Brown Eyed Girl|1967|en
+The Beatles|Hey Jude|1968|en
+Otis Redding|(Sittin' On) The Dock of the Bay|1968|en
+Simon & Garfunkel|Mrs. Robinson|1968|en
+Neil Diamond|Sweet Caroline|1969|en
+Creedence Clearwater Revival|Fortunate Son|1969|en
+Frank Sinatra|My Way|1969|en
+The Jackson 5|I Want You Back|1969|en
+The Beatles|Here Comes the Sun|1969|en
+Elvis Presley|Suspicious Minds|1969|en
+The Beatles|Let It Be|1970|en
+Elton John|Your Song|1970|en
+John Lennon|Imagine|1971|en
+Led Zeppelin|Stairway to Heaven|1971|en
+Bill Withers|Ain't No Sunshine|1971|en
+Don McLean|American Pie|1971|en
+John Denver|Take Me Home, Country Roads|1971|en
+Elton John|Rocket Man|1972|en
+Stevie Wonder|Superstition|1972|en
+David Bowie|Starman|1972|en
+Bill Withers|Lean on Me|1972|en
+Dolly Parton|Jolene|1973|en
+Billy Joel|Piano Man|1973|en
+ABBA|Waterloo|1974|en
+Lynyrd Skynyrd|Sweet Home Alabama|1974|en
+Carl Douglas|Kung Fu Fighting|1974|en
+Queen|Bohemian Rhapsody|1975|en
+ABBA|Mamma Mia|1975|en
+ABBA|Dancing Queen|1976|en
+Queen|Somebody to Love|1976|en
+Eagles|Hotel California|1976|en
+Boney M.|Daddy Cool|1976|en
+Fleetwood Mac|Go Your Own Way|1976|en
+Bee Gees|Stayin' Alive|1977|en
+Fleetwood Mac|Dreams|1977|en
+David Bowie|Heroes|1977|en
+Queen|We Will Rock You|1977|en
+Earth, Wind & Fire|September|1978|en
+Village People|Y.M.C.A.|1978|en
+Gloria Gaynor|I Will Survive|1978|en
+Boney M.|Rasputin|1978|en
+Queen|Don't Stop Me Now|1978|en
+Bob Marley and the Wailers|Is This Love|1978|en
+Dire Straits|Sultans of Swing|1978|en
+The Police|Roxanne|1978|en
+Blondie|Heart of Glass|1978|en
+AC/DC|Highway to Hell|1979|en
+Pink Floyd|Another Brick in the Wall|1979|en
+The Clash|London Calling|1979|en
+Michael Jackson|Don't Stop 'Til You Get Enough|1979|en
+Donna Summer|Hot Stuff|1979|en
+ABBA|Gimme! Gimme! Gimme! (A Man After Midnight)|1979|en
+Queen|Another One Bites the Dust|1980|en
+Blondie|Call Me|1980|en
+AC/DC|Back in Black|1980|en
+Bob Marley and the Wailers|Could You Be Loved|1980|en
+Journey|Don't Stop Believin'|1981|en
+Soft Cell|Tainted Love|1981|en
+Phil Collins|In the Air Tonight|1981|en
+Kim Wilde|Kids in America|1981|en
+Toto|Africa|1982|en
+Survivor|Eye of the Tiger|1982|en
+Michael Jackson|Billie Jean|1982|en
+Michael Jackson|Beat It|1982|en
+Dexys Midnight Runners|Come On Eileen|1982|en
+Bonnie Tyler|Total Eclipse of the Heart|1983|en
+Eurythmics|Sweet Dreams (Are Made of This)|1983|en
+Cyndi Lauper|Girls Just Want to Have Fun|1983|en
+The Police|Every Breath You Take|1983|en
+Irene Cara|Flashdance... What a Feeling|1983|en
+Nena|99 Luftballons|1983|en
+Wham!|Wake Me Up Before You Go-Go|1984|en
+George Michael|Careless Whisper|1984|en
+Madonna|Like a Virgin|1984|en
+Prince|Purple Rain|1984|en
+Queen|I Want to Break Free|1984|en
+Tina Turner|What's Love Got to Do with It|1984|en
+Kenny Loggins|Footloose|1984|en
+Ray Parker Jr.|Ghostbusters|1984|en
+Bruce Springsteen|Dancing in the Dark|1984|en
+a-ha|Take On Me|1985|en
+Kate Bush|Running Up That Hill|1985|en
+Tears for Fears|Everybody Wants to Rule the World|1985|en
+Simple Minds|Don't You (Forget About Me)|1985|en
+Dire Straits|Money for Nothing|1985|en
+Bon Jovi|Livin' on a Prayer|1986|en
+Europe|The Final Countdown|1986|en
+The Bangles|Walk Like an Egyptian|1986|en
+Rick Astley|Never Gonna Give You Up|1987|en
+Whitney Houston|I Wanna Dance with Somebody (Who Loves Me)|1987|en
+Guns N' Roses|Sweet Child o' Mine|1987|en
+U2|With or Without You|1987|en
+The Cure|Just Like Heaven|1987|en
+Michael Jackson|Smooth Criminal|1987|en
+Bobby McFerrin|Don't Worry, Be Happy|1988|en
+Tracy Chapman|Fast Car|1988|en
+Madonna|Like a Prayer|1989|en
+Tina Turner|The Best|1989|en
+MC Hammer|U Can't Touch This|1990|en
+Vanilla Ice|Ice Ice Baby|1990|en
+Sinéad O'Connor|Nothing Compares 2 U|1990|en
+Nirvana|Smells Like Teen Spirit|1991|en
+R.E.M.|Losing My Religion|1991|en
+Red Hot Chili Peppers|Under the Bridge|1991|en
+Metallica|Nothing Else Matters|1991|en
+Whitney Houston|I Will Always Love You|1992|en
+Radiohead|Creep|1992|en
+Ace of Base|All That She Wants|1992|en
+4 Non Blondes|What's Up?|1992|en
+Snap!|Rhythm Is a Dancer|1992|en
+Haddaway|What Is Love|1993|en
+The Cranberries|Linger|1993|en
+Corona|The Rhythm of the Night|1993|en
+The Cranberries|Zombie|1994|en
+Green Day|Basket Case|1994|en
+Seal|Kiss from a Rose|1994|en
+Oasis|Wonderwall|1995|en
+Coolio|Gangsta's Paradise|1995|en
+Alanis Morissette|Ironic|1995|en
+Spice Girls|Wannabe|1996|en
+Fugees|Killing Me Softly|1996|en
+Jamiroquai|Virtual Insanity|1996|en
+Céline Dion|My Heart Will Go On|1997|en
+Aqua|Barbie Girl|1997|en
+Natalie Imbruglia|Torn|1997|en
+The Verve|Bitter Sweet Symphony|1997|en
+Robbie Williams|Angels|1997|en
+Backstreet Boys|Everybody (Backstreet's Back)|1997|en
+Daft Punk|Around the World|1997|en
+Chumbawamba|Tubthumping|1997|en
+Shania Twain|Man! I Feel Like a Woman!|1997|en
+Britney Spears|...Baby One More Time|1998|en
+Cher|Believe|1998|en
+Eiffel 65|Blue (Da Ba Dee)|1998|en
+The Offspring|Pretty Fly (for a White Guy)|1998|en
+Goo Goo Dolls|Iris|1998|en
+Lenny Kravitz|Fly Away|1998|en
+Backstreet Boys|I Want It That Way|1999|en
+Blink-182|All the Small Things|1999|en
+TLC|No Scrubs|1999|en
+Lou Bega|Mambo No. 5|1999|en
+Ricky Martin|Livin' la Vida Loca|1999|en
+Red Hot Chili Peppers|Californication|1999|en
+Smash Mouth|All Star|1999|en
+Christina Aguilera|Genie in a Bottle|1999|en
+Coldplay|Yellow|2000|en
+Eminem|The Real Slim Shady|2000|en
+Bon Jovi|It's My Life|2000|en
+Britney Spears|Oops!... I Did It Again|2000|en
+Daft Punk|One More Time|2000|en
+Linkin Park|In the End|2000|en
+Modjo|Lady (Hear Me Tonight)|2000|en
+Kylie Minogue|Can't Get You Out of My Head|2001|en
+Shakira|Whenever, Wherever|2001|en
+Sophie Ellis-Bextor|Murder on the Dancefloor|2001|en
+Gorillaz|Clint Eastwood|2001|en
+Alicia Keys|Fallin'|2001|en
+Nickelback|How You Remind Me|2001|en
+Eminem|Lose Yourself|2002|en
+Avril Lavigne|Complicated|2002|en
+Las Ketchup|Aserejé (The Ketchup Song)|2002|en
+Justin Timberlake|Cry Me a River|2002|en
+Beyoncé|Crazy in Love|2003|en
+OutKast|Hey Ya!|2003|en
+The White Stripes|Seven Nation Army|2003|en
+Evanescence|Bring Me to Life|2003|en
+The Killers|Mr. Brightside|2003|en
+50 Cent|In da Club|2003|en
+Britney Spears|Toxic|2003|en
+O-Zone|Dragostea Din Tei|2003|en
+Linkin Park|Numb|2003|en
+Usher|Yeah!|2004|en
+Franz Ferdinand|Take Me Out|2004|en
+Green Day|Boulevard of Broken Dreams|2004|en
+Kelly Clarkson|Since U Been Gone|2004|en
+Natasha Bedingfield|Unwritten|2004|en
+Coldplay|Fix You|2005|en
+Gorillaz|Feel Good Inc.|2005|en
+Amy Winehouse|Rehab|2006|en
+Amy Winehouse|Back to Black|2006|en
+Gnarls Barkley|Crazy|2006|en
+Shakira|Hips Don't Lie|2006|en
+Justin Timberlake|SexyBack|2006|en
+My Chemical Romance|Welcome to the Black Parade|2006|en
+Rihanna|Umbrella|2007|en
+Mika|Relax, Take It Easy|2007|en
+Mark Ronson|Valerie|2007|en
+Coldplay|Viva la Vida|2008|en
+Lady Gaga|Poker Face|2008|en
+Beyoncé|Single Ladies (Put a Ring on It)|2008|en
+Kings of Leon|Sex on Fire|2008|en
+Katy Perry|Hot n Cold|2008|en
+Taylor Swift|Love Story|2008|en
+Jason Mraz|I'm Yours|2008|en
+Lady Gaga|Bad Romance|2009|en
+The Black Eyed Peas|I Gotta Feeling|2009|en
+Miley Cyrus|Party in the U.S.A.|2009|en
+Kesha|Tik Tok|2009|en
+Jay-Z|Empire State of Mind|2009|en
+Adele|Rolling in the Deep|2010|en
+Bruno Mars|Just the Way You Are|2010|en
+Katy Perry|Firework|2010|en
+Foster the People|Pumped Up Kicks|2010|en
+Justin Bieber|Baby|2010|en
+Adele|Someone Like You|2011|en
+Gotye|Somebody That I Used to Know|2011|en
+Carly Rae Jepsen|Call Me Maybe|2011|en
+LMFAO|Party Rock Anthem|2011|en
+Rihanna|We Found Love|2011|en
+One Direction|What Makes You Beautiful|2011|en
+Maroon 5|Moves Like Jagger|2011|en
+fun.|We Are Young|2011|en
+Psy|Gangnam Style|2012|en
+Bruno Mars|Locked Out of Heaven|2012|en
+Imagine Dragons|Radioactive|2012|en
+Passenger|Let Her Go|2012|en
+Macklemore & Ryan Lewis|Thrift Shop|2012|en
+The Lumineers|Ho Hey|2012|en
+Daft Punk|Get Lucky|2013|en
+Pharrell Williams|Happy|2013|en
+Avicii|Wake Me Up|2013|en
+Lorde|Royals|2013|en
+Hozier|Take Me to Church|2013|en
+Arctic Monkeys|Do I Wanna Know?|2013|en
+Miley Cyrus|Wrecking Ball|2013|en
+John Legend|All of Me|2013|en
+Vance Joy|Riptide|2013|en
+Mark Ronson|Uptown Funk|2014|en
+Taylor Swift|Shake It Off|2014|en
+Sia|Chandelier|2014|en
+Ed Sheeran|Thinking Out Loud|2014|en
+Meghan Trainor|All About That Bass|2014|en
+Adele|Hello|2015|en
+Justin Bieber|Sorry|2015|en
+Drake|Hotline Bling|2015|en
+The Weeknd|Can't Feel My Face|2015|en
+Twenty One Pilots|Stressed Out|2015|en
+Major Lazer|Lean On|2015|en
+The Weeknd|Starboy|2016|en
+Ed Sheeran|Shape of You|2017|en
+Luis Fonsi|Despacito|2017|en
+Dua Lipa|New Rules|2017|en
+Imagine Dragons|Believer|2017|en
+Portugal. The Man|Feel It Still|2017|en
+Camila Cabello|Havana|2017|en
+Lady Gaga|Shallow|2018|en
+Lewis Capaldi|Someone You Loved|2018|en
+Ariana Grande|Thank U, Next|2018|en
+Post Malone|Sunflower|2018|en
+The Weeknd|Blinding Lights|2019|en
+Billie Eilish|Bad Guy|2019|en
+Tones and I|Dance Monkey|2019|en
+Dua Lipa|Don't Start Now|2019|en
+Harry Styles|Watermelon Sugar|2019|en
+Dua Lipa|Levitating|2020|en
+Glass Animals|Heat Waves|2020|en
+BTS|Dynamite|2020|en
+Chappell Roan|Pink Pony Club|2020|en
+Olivia Rodrigo|Drivers License|2021|en
+Olivia Rodrigo|Good 4 U|2021|en
+The Kid Laroi|Stay|2021|en
+Adele|Easy on Me|2021|en
+Elton John|Cold Heart|2021|en
+Harry Styles|As It Was|2022|en
+Taylor Swift|Anti-Hero|2022|en
+SZA|Kill Bill|2022|en
+Lizzo|About Damn Time|2022|en
+Rema|Calm Down|2022|en
+Miley Cyrus|Flowers|2023|en
+Teddy Swims|Lose Control|2023|en
+Doja Cat|Paint the Town Red|2023|en
+Billie Eilish|What Was I Made For?|2023|en
+Sabrina Carpenter|Espresso|2024|en
+Chappell Roan|Good Luck, Babe!|2024|en
+Billie Eilish|Birds of a Feather|2024|en
+Benson Boone|Beautiful Things|2024|en
+Rosé|APT.|2024|en
+Lady Gaga|Die with a Smile|2024|en
+Hozier|Too Sweet|2024|en
+Kendrick Lamar|Not Like Us|2024|en
+Alex Warren|Ordinary|2025|en
+Lady Gaga|Abracadabra|2025|en
+Huntrix|Golden|2025|en
+Jacques Brel|Ne me quitte pas|1959|fr
+Édith Piaf|Non, je ne regrette rien|1960|fr
+Françoise Hardy|Tous les garçons et les filles|1962|fr
+France Gall|Poupée de cire, poupée de son|1965|fr
+Claude François|Comme d'habitude|1967|fr
+Joe Dassin|Les Champs-Élysées|1969|fr
+Johnny Hallyday|Que je t'aime|1969|fr
+Michel Delpech|Pour un flirt|1971|fr
+Michel Fugain|Une belle histoire|1972|fr
+Michel Sardou|La Maladie d'amour|1973|fr
+Joe Dassin|L'Été indien|1975|fr
+Claude François|Cette année-là|1976|fr
+Francis Cabrel|Petite Marie|1977|fr
+Daniel Balavoine|Le Chanteur|1978|fr
+Francis Cabrel|Je l'aime à mourir|1979|fr
+Michel Berger|La Groupie du pianiste|1980|fr
+France Gall|Il jouait du piano debout|1980|fr
+Michel Sardou|Les Lacs du Connemara|1981|fr
+France Gall|Résiste|1981|fr
+Indochine|L'Aventurier|1982|fr
+Jean-Jacques Goldman|Quand la musique est bonne|1982|fr
+Téléphone|Un autre monde|1984|fr
+Les Rita Mitsouko|Marcia Baïla|1984|fr
+Jean-Jacques Goldman|Envole-moi|1984|fr
+Jean-Jacques Goldman|Je te donne|1985|fr
+Daniel Balavoine|L'Aziza|1985|fr
+Renaud|Mistral gagnant|1985|fr
+Johnny Hallyday|Quelque chose de Tennessee|1985|fr
+Partenaire particulier|Partenaire particulier|1985|fr
+Desireless|Voyage voyage|1986|fr
+Images|Les Démons de minuit|1986|fr
+Jeanne Mas|En rouge et noir|1986|fr
+Mylène Farmer|Libertine|1986|fr
+Vanessa Paradis|Joe le taxi|1987|fr
+France Gall|Ella, elle l'a|1987|fr
+Début de soirée|Nuit de folie|1988|fr
+Patrick Bruel|Casser la voix|1989|fr
+Mylène Farmer|Désenchantée|1991|fr
+Alain Souchon|Foule sentimentale|1993|fr
+IAM|Je danse le mia|1993|fr
+Céline Dion|Pour que tu m'aimes encore|1995|fr
+Khaled|Aïcha|1996|fr
+Johnny Hallyday|Allumer le feu|1998|fr
+Manau|La Tribu de Dana|1998|fr
+Garou|Belle|1998|fr
+Larusso|Tu m'oublieras|1998|fr
+Alizée|Moi... Lolita|2000|fr
+Yannick|Ces soirées-là|2000|fr
+Indochine|J'ai demandé à la lune|2002|fr
+Kyo|Dernière danse|2003|fr
+Philippe Katerine|Louxor j'adore|2005|fr
+Diam's|La Boulette|2006|fr
+Christophe Maé|On s'attache|2007|fr
+Zazie|Je suis un homme|2007|fr
+Stromae|Alors on danse|2009|fr
+Zaz|Je veux|2010|fr
+Stromae|Papaoutai|2013|fr
+Stromae|Formidable|2013|fr
+Indila|Dernière danse|2013|fr
+Maître Gims|Bella|2013|fr
+Louane|Avenir|2014|fr
+Christine and the Queens|Christine|2014|fr
+Kendji Girac|Color Gitano|2014|fr
+Soprano|Cosmo|2014|fr
+Magic System|Magic in the Air|2014|fr
+Maître Gims|Sapés comme jamais|2015|fr
+Vianney|Je m'en vais|2016|fr
+Bigflo & Oli|Dommage|2017|fr
+Aya Nakamura|Djadja|2018|fr
+Angèle|Tout oublier|2018|fr
+Angèle|Balance ton quoi|2018|fr
+Clara Luciani|La Grenade|2018|fr
+Vitaa|Avant toi|2019|fr
+Aya Nakamura|Pookie|2019|fr
+Clara Luciani|Respire encore|2021|fr
+Juliette Armanet|Le Dernier Jour du disco|2021|fr
+Angèle|Bruxelles je t'aime|2021|fr
+Stromae|L'Enfer|2022|fr
