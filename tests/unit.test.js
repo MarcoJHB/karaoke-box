@@ -4,7 +4,7 @@ import { parseLrc, parseLyricsFile, lyricsFromRecord, lyricsFromText, screenAt, 
 import { parseTitle, rankMatches, similarity } from '../js/match.js';
 import { videoIdFrom, parseDuration, unescapeHtml } from '../js/youtube.js';
 import { cleanSegments, musicLength, toSong, toVideo, unexplained } from '../js/timing.js';
-import { plainTitle, tidy } from '../js/catalog.js';
+import { plainTitle, tidy, originalsFirst } from '../js/catalog.js';
 import { isSameSong } from '../js/findvideo.js';
 import { makeClock } from '../js/player.js';
 
@@ -136,4 +136,9 @@ test('clock runs smoothly between reports and follows seeks', () => {
   assert.ok(c.read(10.15, true) <= 11.15);
   assert.equal(c.read(3, true), 3);
   assert.equal(c.read(3, false), 3);
+});
+test('originals rank above remixes and live takes', () => {
+  const list = ['Alors On Danse (DubDogz Remix)', 'Alors on danse', 'Live and Let Die', 'Live Forever'].map((track) => ({ track }));
+  assert.deepEqual(originalsFirst(list, 'alors').map((s) => s.track), ['Alors on danse', 'Live and Let Die', 'Live Forever', 'Alors On Danse (DubDogz Remix)']);
+  assert.equal(originalsFirst(list, 'alors on danse remix')[0].track, list[0].track);
 });

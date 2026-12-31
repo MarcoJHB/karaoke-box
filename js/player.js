@@ -47,9 +47,11 @@ export class Player {
           onReady: () => resolve(),
           onStateChange: ({ data }) => {
             this.playing = data === 1;
+            if (this.playing) this.hideCaptions();
             this.on.state(data);
           },
           onError: ({ data }) => this.on.error(data),
+          onApiChange: () => this.hideCaptions(),
           onAutoplayBlocked: () => this.on.blocked(),
         },
       });
@@ -59,6 +61,8 @@ export class Player {
   }
 
   load(id) { this.playing = false; this.clock.reset(); this.p.loadVideoById(id); this.p.setVolume(this.volume); }
+  // YouTube's captions would sit right under the karaoke lyrics.
+  hideCaptions() { try { this.p.unloadModule('captions'); } catch { /* not loaded */ } }
   stop() { this.playing = false; this.p?.stopVideo?.(); }
   toggle() { if (this.playing) this.p.pauseVideo(); else this.p.playVideo(); }
   pause() { this.p?.pauseVideo?.(); }
