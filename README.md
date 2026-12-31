@@ -21,7 +21,7 @@ A timeline party game for up to 12 people, inspired by the Hitster card game.
 
 1. Open the Hitster tab on the laptop. Everyone scans the QR code and enters a name.
 2. Anyone presses Start. Each player begins with one song on their timeline.
-3. On your turn, a mystery song plays from a minute in. Drag it into the right place on your phone and press Send. Wrong place, and you don't keep it.
+3. On your turn, 30 seconds of a mystery song plays, from a minute in. Drag it into the right place on your phone and press Send. Wrong place, and you don't keep it.
 4. Name the song and artist too, and you get to sing the rest of it.
 5. First to 10 songs wins.
 

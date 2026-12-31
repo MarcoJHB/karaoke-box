@@ -1,17 +1,17 @@
-import './fresh.js?v=mybu2tbv';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybu2tbv';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybu2tbv';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybu2tbv';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybu2tbv';
-import { searchSongs } from './catalog.js?v=mybu2tbv';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybu2tbv';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybu2tbv';
-import { KNOWN } from './known.js?v=mybu2tbv';
-import { setupBlind } from './blind.js?v=mybu2tbv';
-import { setupHitster } from './hitster.js?v=mybu2tbv';
-import { Player, errorText } from './player.js?v=mybu2tbv';
-import { SONGS } from './songs.js?v=mybu2tbv';
-import { read, write } from './store.js?v=mybu2tbv';
+import './fresh.js?v=mybvl5tg';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybvl5tg';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybvl5tg';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybvl5tg';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybvl5tg';
+import { searchSongs } from './catalog.js?v=mybvl5tg';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybvl5tg';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybvl5tg';
+import { KNOWN } from './known.js?v=mybvl5tg';
+import { setupBlind } from './blind.js?v=mybvl5tg';
+import { setupHitster } from './hitster.js?v=mybvl5tg';
+import { Player, errorText } from './player.js?v=mybvl5tg';
+import { SONGS } from './songs.js?v=mybvl5tg';
+import { read, write } from './store.js?v=mybvl5tg';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -816,6 +816,7 @@ const engine = {
     play({ uid: uid(), kind: 'video', duration: 0, singer: '', thumb: thumb(song.videoId), ...song }, true);
   },
   pause() { if (guest) player.pause(); },
+  heard: () => (guest && player.playing ? player.raw - guest.from : 0), // seconds of the clip so far
   resume() { if (guest) player.p?.playVideo(); },
   replay() { if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
   reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },

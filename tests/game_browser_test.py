@@ -69,6 +69,9 @@ try:
             t0 = host.evaluate('fake.from'); assert t0 == 60, t0; ok('the clip starts a minute in')
             seen = host.inner_text('body') + host.title() + ph.inner_text('body') + other.inner_text('body')
             assert song[1] not in seen and song[3] not in host.content().split('id="game"')[1].split('</main>')[0], 'title leaked'; assert not host.locator('#fakevideo').evaluate("e=>{const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(t)}"); ok('nothing gives the song away')
+            host.evaluate('fake.seekTo(89)'); host.wait_for_timeout(400); assert host.evaluate('fake.s') == 1; expect(host.locator('#game')).to_contain_text('Time’s up!', timeout=4000); assert host.evaluate('fake.s') == 2 and host.evaluate('fake.t') < 91
+            ph.get_by_role('button', name='Replay').click(); expect(host.locator('#game')).to_contain_text('Drag it into place'); assert host.evaluate('fake.s') == 1 and host.evaluate('fake.t') < 62; ok('the clip stops after 30 seconds, and Replay plays it again')
+            assert all(x.evaluate("document.documentElement.translate===false") for x in (host, ph)); ok('browsers are told not to translate')
             expect(other.get_by_text('is guessing')).to_be_visible(); expect(ph.get_by_role('button', name='Place the song first')).to_be_disabled()
         expect(ph.locator('#mine')).to_be_visible(); y = song[2]; slot = right_slot(ph, y); n = ph.locator('.line .card').count()
         if turns == 3 and not wrong: slot = n if slot == 0 else 0; wrong = True; is_wrong = True
@@ -96,6 +99,7 @@ try:
         if sing:
             shot(host, 10); ph.get_by_role('button', name='Sing it').click(); expect(host.locator('#game')).to_be_hidden(); expect(host.locator('#title')).to_have_text(song[1]); at = host.evaluate('fake.t'); assert at >= 60 and host.evaluate('fake.id') == song[3]
             expect(other.get_by_text('is singing')).to_be_visible()
+            host.wait_for_timeout(200); assert host.evaluate('fake.s') == 1
             if not sang: sang = True; shot(host, 11); ok('song and artist right: the video shows and they sing on from there')
             if turns == 5: host.evaluate('fake.seekTo(199.9)'); ok('singing to the end moves on by itself')
             else: ph.get_by_role('button', name='Done singing').click()

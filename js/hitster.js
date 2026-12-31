@@ -1,16 +1,18 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=mybu2tbv';
-import { SONGS } from './songs.js?v=mybu2tbv';
-import { openRoom, newCode } from './link.js?v=mybu2tbv';
-import { read, write } from './store.js?v=mybu2tbv';
-import { qr, joinUrl as urlFor } from './qr.js?v=mybu2tbv';
+import { Game } from './game.js?v=mybvl5tg';
+import { SONGS } from './songs.js?v=mybvl5tg';
+import { openRoom, newCode } from './link.js?v=mybvl5tg';
+import { read, write } from './store.js?v=mybvl5tg';
+import { qr, joinUrl as urlFor } from './qr.js?v=mybvl5tg';
+
+const CLIP = 30; // seconds of music per turn
 
 export function setupHitster({ h, icon, toast, engine }) {
   const $ = (id) => document.getElementById(id);
   const layer = $('game');
   const panel = $('gamePanel');
   let game = null; let room = null; let code = ''; let online = false;
-  let visible = false; let loading = false; let timer = null; let left = 0; let fails = 0; let paused = null;
+  let visible = false; let loading = false; let timer = null; let left = 0; let fails = 0; let paused = null; let stopped = false;
   const people = new Map(); // connection -> player
 
   const keep = () => { try { sessionStorage.setItem('karaoke-box:game', JSON.stringify(game && game.phase !== 'lobby' ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ } };
@@ -50,7 +52,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     else if (msg.t === 'leave') { people.delete(conn); drop(p); }
     else if (msg.t === 'preview' && mine && game.phase === 'listen' && Number.isInteger(msg.slot) && msg.slot >= -1 && msg.slot <= p.cards.length) { game.preview = msg.slot; draw(); }
     else if (msg.t === 'answer' && mine) answer(p, msg);
-    else if (msg.t === 'again' && mine && game.phase === 'listen' && !loading) engine.replay();
+    else if (msg.t === 'again' && mine && game.phase === 'listen' && !loading) { stopped = false; engine.replay(); draw(); }
     else if (msg.t === 'sing' && mine) sing();
     else if (msg.t === 'next' && (mine || game.phase === 'reveal')) { if (game.phase === 'reveal' ? mine || !game.result.named : game.phase === 'sing') next(); }
   }
@@ -70,13 +72,14 @@ export function setupHitster({ h, icon, toast, engine }) {
   }
   async function playSong() {
     clearInterval(timer);
+    stopped = false;
     loading = true;
     const { song, round } = game;
     write('played', [...read('played', []).filter((x) => x !== song.id), song.id].slice(-220));
     update();
     engine.mystery({ artist: song.artist, track: song.title, title: song.title, videoId: song.id }, {
       playing() { if (game?.round === round && loading) { loading = false; fails = 0; update(); } },
-      ended() { if (game?.phase === 'listen') engine.replay(); else if (game?.phase === 'sing') next(); },
+      ended() { if (game?.phase === 'listen') { stopped = true; draw(); } else if (game?.phase === 'sing') next(); },
       failed() {
         if (game?.round !== round) return;
         if (game.phase !== 'listen') { next(); return; }
@@ -92,6 +95,12 @@ export function setupHitster({ h, icon, toast, engine }) {
     if (game.phase === 'reveal' && !game.result.named) autoNext();
     update();
   }
+  setInterval(() => {
+    if (!active() || loading || stopped || game.phase === 'sing' || engine.heard() < CLIP) return;
+    stopped = true;
+    engine.pause();
+    if (game.phase === 'listen') draw();
+  }, 200);
   function autoNext() {
     clearInterval(timer);
     left = 12;
@@ -107,6 +116,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     clearInterval(timer);
     game.phase = 'sing';
     engine.reveal(game.current.name);
+    engine.resume();
     update();
   }
   function next() {
@@ -140,7 +150,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     if (r && !r.ok) kids.splice(r.slot, 0, cardEl(game.song, 'wrong'));
     return h('div', { className: 'gline' }, ...kids);
   }
-  const bars = () => h('div', { className: `bars${loading ? ' still' : ''}`, 'aria-hidden': 'true' }, ...Array.from({ length: 9 }, () => h('i')));
+  const bars = () => h('div', { className: `bars${loading || stopped ? ' still' : ''}`, 'aria-hidden': 'true' }, ...Array.from({ length: 9 }, () => h('i')));
   const btn = (textContent, onclick, className = '') => h('button', { textContent, onclick, className });
 
   function drawLayer() {
@@ -167,7 +177,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     const r = game.result;
     if (game.phase === 'listen') {
       layer.replaceChildren(h('p', { className: 'big', textContent: `${who}, when is this from?` }), bars(),
-        h('p', { className: 'sub', textContent: loading ? 'Getting the next song ready' : game.current.on ? 'Drag it into place on your phone' : `${who}’s phone lost connection. It should come back by itself.` }), timeline());
+        h('p', { className: 'sub', textContent: loading ? 'Getting the next song ready' : game.current.on ? (stopped ? 'Time’s up! Press Replay on your phone to hear it again' : 'Drag it into place on your phone') : `${who}’s phone lost connection. It should come back by itself.` }), timeline());
       return;
     }
     const s = game.song;
