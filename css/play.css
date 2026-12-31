@@ -76,3 +76,5 @@ svg.face{width:1.5em;height:1.5em;vertical-align:-.42em;margin-right:.3em}
 .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center}
 .center .dots button{width:40px;height:40px;padding:0;border-radius:50%;border:0}
 .dots button[aria-checked=true]{outline:3px solid #fff;outline-offset:3px}
+#over{position:fixed;inset:0;z-index:7;background:rgb(0 0 0/.94);display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
+#over button{font-size:18px;padding:15px 34px}

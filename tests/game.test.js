@@ -78,3 +78,41 @@ test('a player keeps the same face through reconnecting, new games and old saves
   const back = Game.restore(songs, old); const first = JSON.stringify(back.players[0].look); assert.ok(first);
   for (let i = 0; i < 5; i += 1) { back.join('a', 'A'); assert.equal(JSON.stringify(back.view('a').players[0].look), first); }
 });
+const turn = (g, good, extra = {}, seconds = 10) => {
+  if (g.phase === 'reveal') g.next();
+  const p = g.current; const slot = p.cards.filter((c) => c.year < g.song.year).length;
+  let at = slot;
+  if (!good) { at = [...Array(p.cards.length + 1).keys()].find((i) => !fits(p.cards, i, g.song.year)); if (at === undefined) return null; }
+  return g.answer(p.pid, { slot: at, round: g.round, ...extra }, seconds);
+};
+test('pausing: no answers until someone carries on', () => {
+  const g = new Game(songs, { rand: seeded(5) }); g.join('a', 'A'); g.start();
+  assert.ok(g.hold(true)); assert.equal(g.view('a').held, true); assert.equal(turn(g, true), null);
+  g.hold(false); assert.ok(turn(g, true).ok); assert.ok(g.hold(true)); g.next(); assert.equal(g.held, false);
+});
+test('stats: years off, tight gaps, streaks and names', () => {
+  const g = new Game(songs, { rand: seeded(5) }); const p = g.join('a', 'A'); g.start();
+  const c = (year, i) => ({ id: `x${i}`, title: `T${i}`, artist: `B${i}`, year });
+  p.cards = [c(1970, 1), c(1973, 2), c(1990, 3)]; g.song = c(1972, 4);
+  g.answer('a', { slot: 1, round: g.round, title: 'T4 T4', artist: 'x' }, 7);
+  assert.deepEqual([p.stats.right, p.stats.squeeze, p.stats.squeezeSong, p.stats.fastest, p.stats.guesses, p.stats.quotes.length], [1, 3, 'T4', 7, 1, 1]);
+  g.next(); g.song = { ...c(2010, 5), title: 'Purple Rain', artist: 'Prince' }; p.cards = [c(1970, 1), c(1990, 3)];
+  g.answer('a', { slot: 0, round: g.round, title: 'purple rain', artist: 'prince' }, 50);
+  assert.deepEqual([p.stats.wrong, p.stats.miss, p.stats.missSong, p.stats.named, p.stats.streak, p.stats.slowest], [1, 40, 'Purple Rain', 1, 0, 50]);
+});
+test('timeline awards: one each, no repeats, sensible text, a new mix each time', () => {
+  const mixes = new Set(); let games = 0;
+  for (let n = 1; n <= 12; n += 1) for (let k = 0; k < 8; k += 1) {
+    const g = new Game(songs); for (let i = 0; i < n; i += 1) g.join(`p${i}`, `P${i}`); g.start();
+    for (let i = 0; g.phase !== 'won' && i < 900; i += 1) { const x = Math.random(); turn(g, x < 0.65, x < 0.15 ? { title: g.song.title, artist: g.song.artist } : x < 0.3 ? { title: 'la la la' } : x < 0.4 ? { artist: g.song.artist } : {}, 3 + Math.random() * 60) || g.next(); if (g.phase === 'listen') g.next(); }
+    if (g.phase !== 'won') continue;
+    games += 1;
+    assert.equal(new Set(g.awards.map((a) => a.p)).size, n);
+    const t = g.awards.map((a) => a.title).filter((x) => x !== 'Good sport'); assert.equal(new Set(t).size, t.length);
+    for (const a of g.awards) { assert.ok(a.emoji && a.emoji !== '🏆', a.title); assert.ok(!/undefined|NaN|null|Infinity|\b99\b|999/.test(a.text.replace(/Song \d+/g, '')), a.text); }
+    assert.deepEqual(g.view('p0').awards, [], 'secret until shown'); g.shown = 99; assert.ok(g.view('p0').awards.length);
+    assert.doesNotThrow(() => JSON.stringify(g.save()));
+    mixes.add(t.join());
+  }
+  assert.ok(games > 60 && mixes.size > 40, `${games} ${mixes.size}`);
+});

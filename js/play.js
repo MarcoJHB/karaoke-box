@@ -1,6 +1,6 @@
-import './fresh.js?v=mybzqbo1';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=mybzqbo1';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybzqbo1';
+import './fresh.js?v=myc1v26c';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc1v26c';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc1v26c';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -79,6 +79,8 @@ const card = (c) => h('div', { className: `card d${Math.floor(c.year / 10) % 10}
 const score = () => h('div', { className: 'score', id: 'score' }, ...state.players.map((p) => h('span', { className: `${p.turn ? 'turn' : ''}${p.on ? '' : ' off'}` }, face(p.look), `${p.fire ? '🔥' : ''}${p.me ? 'You' : p.name}`, h('b', { textContent: p.count }))));
 const myLine = () => h('div', { className: 'line', style: 'gap:6px' }, ...state.cards.map(card));
 
+const awardList = () => (state.awards.length ? state.awards.map((a) => h('div', { className: 'award' }, h('strong', { textContent: `${a.emoji} ${a.title}` }), h('p', { textContent: a.text }))) : [h('p', { className: 'dim', textContent: 'Your award is coming up on the big screen.' })]);
+
 /* Blind test */
 let blindTimer; let deadline = 0; let pressed = false; let grace = 0; let graceTimer;
 const orderList = () => (state.order.length ? h('div', { className: 'order' }, ...state.order.map((o, n) => h('p', { className: o.me ? 'me' : '' }, h('b', { textContent: n + 1 }), h('span', { textContent: o.me ? 'You' : o.name }), h('small', { textContent: n ? `+${(o.time - state.order[0].time).toFixed(2)}s` : `${o.time.toFixed(2)}s` })))) : null);
@@ -138,14 +140,19 @@ function drawBlind() {
     s.mine && s.you.streak >= 3 ? h('p', { className: 'burn', textContent: `🔥 You’re on fire! ${s.you.streak} in a row` }) : null, songCard(s.song), orderList(), race(), myStats(),
     h('div', { style: 'flex:1' }), h('div', { className: 'names' }, btn('Pause', () => send({ t: 'hold', on: true })), s.mine && s.result.title && s.result.artist ? btn('Sing it', () => send({ t: 'sing' })) : null), btn('Next song', () => send({ t: 'next' }), 'go'));
   else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
-  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), s.awards.length ? null : h('p', { className: 'dim', textContent: 'Your award is coming up on the big screen.' }), ...s.awards.map((a) => h('div', { className: 'award' }, h('strong', { textContent: `${a.emoji} ${a.title}` }), h('p', { textContent: a.text }))), race(), myStats(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), ...awardList(), race(), myStats(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
 }
 
 function draw() {
   const s = state;
-  if (s.game === 'blind' && s.phase !== 'lobby') { drawBlind(); return; }
+  if (s.game === 'blind' && s.phase !== 'lobby') {
+    $('over')?.remove();
+    drawBlind(); return; }
+  // The pause sits on top, so a half-placed song or half-typed name is still there afterwards.
+  let over = $('over');
+  if (s.held && !over) { over = h('div', { id: 'over' }, h('h1', { textContent: 'Paused' }), h('p', { className: 'dim', textContent: 'The timeline can wait.' }), btn('Carry on', () => send({ t: 'hold', on: false }), 'go')); document.body.append(over); } else if (!s.held) over?.remove();
   // While someone is dragging or typing, only the scores and the button may change.
-  const key = `${s.phase}${s.round}${s.mine}${s.result?.named || ''}`;
+  const key = `${s.phase}${s.round}${s.mine}${s.result?.named || ''}${s.awards.length}`;
   if (key === drawn) {
     $('score')?.replaceWith(score());
     if (s.phase === 'listen' && s.mine) refresh();
@@ -160,15 +167,15 @@ function draw() {
     slot = -1; sent = 0;
     navigator.vibrate?.(120);
     turnScreen();
-  } else if (s.phase === 'listen') show(h('h1', { textContent: `${s.who} is guessing` }), score(), h('p', { className: 'dim', textContent: 'Your timeline' }), myLine());
+  } else if (s.phase === 'listen') show(h('h1', { textContent: `${s.who} is guessing` }), score(), h('p', { className: 'dim', textContent: 'Your timeline' }), myLine(), btn('Pause', () => send({ t: 'hold', on: true }), 'quiet'));
   else if (s.phase === 'reveal') {
     const who = s.mine ? 'You' : s.who;
     show(h('h1', { className: s.result.ok ? 'yes' : 'no', textContent: s.result.ok ? 'Right place!' : 'Wrong place' }), card(s.song), score(),
       s.result.named ? h('p', {}, `${who} got the song and artist${s.mine ? '. Take the mic!' : ' and can sing it.'}`) : null, myLine(),
       s.mine && s.result.named ? h('div', { className: 'names' }, btn('Sing it', () => send({ t: 'sing' }), 'go'), btn('Next turn', () => send({ t: 'next' })))
-        : s.result.named ? null : btn('Next turn', () => send({ t: 'next' }), 'go'));
+        : s.result.named ? null : btn('Next turn', () => send({ t: 'next' }), 'go'), btn('Pause', () => send({ t: 'hold', on: true }), 'quiet'));
   } else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
-  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), score(), myLine(), btn('Play again', () => send({ t: 'start' }), 'go'));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), score(), ...awardList(), myLine(), btn('Play again', () => send({ t: 'start' }), 'go'));
 }
 
 /* Your turn */
@@ -193,7 +200,7 @@ function turnScreen() {
   grab(tray);
   show(h('h1', { textContent: 'When is this from?' }), score(), h('div', { id: 'tray' }, tray), lineWithGaps(),
     h('p', { className: 'dim', textContent: 'Know it? Name both and you get to sing it.' }), h('div', { className: 'names' }, songIn, artistIn),
-    h('div', { className: 'send' }, btn('Replay', () => send({ t: 'again' })), sendBtn));
+    h('div', { className: 'send' }, btn('Pause', () => send({ t: 'hold', on: true })), sendBtn));
   refresh();
 }
 function refresh() {

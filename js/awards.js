@@ -3,6 +3,8 @@ const EMOJI = {
   'Fastest finger': '⚡', 'The slow cooker': '🐌', Butterfingers: '🧈', 'Itchy trigger finger': '🤠', 'Stage fright': '😱', 'So close': '🤏',
   'The thief': '🦝', 'Strong silent type': '🗿', 'Here for the snacks': '🍕', Robbed: '😭', Pyromaniac: '🔥', Sniper: '🎯', 'Name dropper': '🎤',
   'Sorry, who?': '🤷', 'Quote of the night': '💬', 'Confidence over accuracy': '😎', 'Moral support': '📣', 'Participation trophy': '🏅',
+  'Time traveller': '⏳', 'Human calendar': '📅', 'Tight squeeze': '🧵', 'Show-off': '🎓', 'Microphone hog': '🎙️', 'Deep thinker': '🤔', 'No hesitation': '⚡',
+  'On a roll': '🔥', 'Lost in time': '🌀', 'Blind spot': '🙈', 'Lips sealed': '🤐',
   'Background vocals': '🎶', 'Mystery guest': '👻', 'Good sport': '🤝',
 };
 const DECADES = { 1960: '🌼', 1970: '🕺', 1980: '🎸', 1990: '📼', 2000: '💿', 2010: '📱', 2020: '🎧' };
@@ -52,9 +54,46 @@ export function earned(players, winner) {
   return out;
 }
 
+// The same for the timeline game, from its own stats.
+export function earnedTimeline(players, winner) {
+  const out = [];
+  const s = (p) => p.stats;
+  const give = (list, title, text, extra) => list.forEach((p) => out.push({ p, title, text: text(s(p), p), ...extra }));
+  const group = players.length > 1;
+  const years = (n) => (n === 1 ? '1 year' : `${n} years`);
+  give(most(players, (p) => s(p).miss, 5), 'Time traveller', (x) => `Put ${x.missSong} ${years(x.miss)} away from where it belongs.`);
+  give(players.filter((p) => s(p).right >= 3 && !s(p).wrong), 'Human calendar', (x) => `${x.right} songs, ${x.right} in the right place. Do you sleep?`);
+  const tight = players.filter((p) => s(p).squeeze <= 4);
+  if (tight.length) { const best = Math.min(...tight.map((p) => s(p).squeeze)); give(tight.filter((p) => s(p).squeeze === best), 'Tight squeeze', (x) => `Slotted ${x.squeezeSong} into a gap of ${x.squeeze ? years(x.squeeze) : 'no years at all'}.`); }
+  give(most(players, (p) => s(p).named, 1), 'Show-off', (x) => `Named the song and the artist ${times(x.named)}. We get it, you know music.`);
+  give(most(players, (p) => s(p).sung, 1), 'Microphone hog', (x) => `Grabbed the mic ${times(x.sung)}.`);
+  give(most(players, (p) => Math.round(s(p).slowest), 35), 'Deep thinker', (x) => `Took ${Math.round(x.slowest)} seconds over one song. We all aged a little.`);
+  const quick = players.filter((p) => s(p).right && s(p).fastest < 15);
+  if (quick.length) { const f = Math.min(...quick.map((p) => s(p).fastest)); give(quick.filter((p) => s(p).fastest === f), 'No hesitation', (x) => `Placed one right after ${secs(x.fastest)}.`); }
+  give(most(players, (p) => s(p).best, 3), 'On a roll', (x) => `${x.best} right in a row.`);
+  give(most(players, (p) => s(p).wrong, 3), 'Lost in time', (x) => `${x.wrong} songs in the wrong place. Time is a concept.`);
+  give(most(players, (p) => s(p).singers, 2), 'Name dropper', (x) => `Knew the singer but not the song ${times(x.singers)}.`);
+  give(most(players, (p) => s(p).titles, 2), 'Sorry, who?', (x) => `Knew the song but not who sings it ${times(x.titles)}.`);
+  give(players.filter((p) => s(p).right + s(p).wrong >= 3 && !s(p).guesses), 'Lips sealed', () => 'Never once tried to name a song. Took the mystery home.');
+  if (group) {
+    give(players.filter((p) => s(p).wrong && !s(p).right), 'Here for the snacks', () => 'Not one song in the right place. Excellent company, though.');
+    if (winner) give(players.filter((p) => p !== winner && winner.cards.length - p.cards.length <= 2), 'Robbed', (x, p) => `Finished ${winner.cards.length - p.cards.length === 1 ? 'one song' : 'two songs'} short. Will be bringing this up all night.`);
+  }
+  for (const p of players) {
+    const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0] || [];
+    const [d, n] = top(s(p).decades);
+    if (n >= 2) out.push({ p, title: `Stuck in the ${d >= 2000 ? d : String(d).slice(2)}s`, emoji: DECADES[d], text: `${n} right answers from the ${d}s. It’s okay to move on.` });
+    const [bad, m] = top(s(p).lost);
+    if (m >= 2) out.push({ p, title: 'Blind spot', text: `Got the ${bad}s wrong ${times(m)}. Were you there?` });
+    const quote = s(p).quotes.find((q) => said(q.guess).length > 2);
+    if (quote) out.push({ p, title: 'Quote of the night', text: `Heard ${quote.song} and typed “${said(quote.guess)}”.` });
+  }
+  return out;
+}
+
 // Pick a different mix each game: one for everybody first, then extras, never the same award twice.
-export function awards(players, winner, rand = Math.random, limit = 6) {
-  const pool = earned(players, winner).map((a) => [rand(), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => a);
+export function awards(players, winner, rand = Math.random, limit = 6, from = earned) {
+  const pool = from(players, winner).map((a) => [rand(), a]).sort((a, b) => a[0] - b[0]).map(([, a]) => a);
   const used = new Set();
   const picks = [];
   const take = (a) => { used.add(a.title); picks.push(a); };

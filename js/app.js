@@ -1,17 +1,17 @@
-import './fresh.js?v=mybzqbo1';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybzqbo1';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybzqbo1';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybzqbo1';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybzqbo1';
-import { searchSongs } from './catalog.js?v=mybzqbo1';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybzqbo1';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybzqbo1';
-import { KNOWN } from './known.js?v=mybzqbo1';
-import { setupBlind } from './blind.js?v=mybzqbo1';
-import { setupHitster } from './hitster.js?v=mybzqbo1';
-import { Player, errorText } from './player.js?v=mybzqbo1';
-import { SONGS } from './songs.js?v=mybzqbo1';
-import { read, write } from './store.js?v=mybzqbo1';
+import './fresh.js?v=myc1v26c';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc1v26c';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc1v26c';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc1v26c';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc1v26c';
+import { searchSongs } from './catalog.js?v=myc1v26c';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc1v26c';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc1v26c';
+import { KNOWN } from './known.js?v=myc1v26c';
+import { setupBlind } from './blind.js?v=myc1v26c';
+import { setupHitster } from './hitster.js?v=myc1v26c';
+import { Player, errorText } from './player.js?v=myc1v26c';
+import { SONGS } from './songs.js?v=myc1v26c';
+import { read, write } from './store.js?v=myc1v26c';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -837,7 +837,7 @@ const engine = {
     persist();
     play({ uid: uid(), kind: 'video', duration: 0, singer: '', thumb: thumb(song.videoId), ...song }, true);
   },
-  pause() { if (guest) player.pause(); },
+  pause() { stopFade(); if (guest) player.pause(); },
   // YouTube can report the last song's time for a moment after a change, so the first two seconds don't count.
   playing: () => player.playing,
   at: () => (guest && guest.began && performance.now() - guest.began > 2000 ? player.raw - guest.from : 0), // where the clip is, paused or not

@@ -1,6 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { cleanLook } from './face.js?v=mybzqbo1';
-import { fold } from './match.js?v=mybzqbo1';
+import { awards, earnedTimeline } from './awards.js?v=myc1v26c';
+import { cleanLook } from './face.js?v=myc1v26c';
+import { fold } from './match.js?v=myc1v26c';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -41,11 +42,17 @@ export function parts(guess, song) {
 }
 export const named = (guess, song) => { const p = parts(guess, song); return p.title && p.artist; };
 
+const turnStats = () => ({
+  right: 0, wrong: 0, streak: 0, best: 0, named: 0, titles: 0, singers: 0, guesses: 0, sung: 0,
+  miss: 0, missSong: '', squeeze: 99, squeezeSong: '', fastest: 999, slowest: 0, total: 0, decades: {}, lost: {}, quotes: [],
+});
+
 export class Game {
   constructor(songs, { rand = Math.random, avoid = [], goal = GOAL } = {}) {
     this.songs = songs; this.rand = rand; this.goal = goal;
     this.used = new Set(avoid);
     this.players = []; this.turn = 0; this.round = 0; this.phase = 'lobby'; this.song = null; this.result = null; this.preview = -1;
+    this.held = false; this.awards = []; this.shown = 0;
   }
 
   get current() { return this.players[this.turn]; }
@@ -58,13 +65,14 @@ export class Game {
     const base = text(rawName, 16) || 'Player';
     let name = base;
     for (let n = 2; this.players.some((p) => fold(p.name) === fold(name)); n += 1) name = `${base} ${n}`;
-    const p = { pid, name, look: cleanLook(look, this.rand), cards: [], on: true };
+    const p = { pid, name, look: cleanLook(look, this.rand), cards: [], on: true, wins: 0, stats: turnStats() };
     this.players.push(p);
     if (this.phase !== 'lobby') p.cards = [this.draw()];
     return p;
   }
 
   remove(p) {
+    this.awards = this.awards.filter((a) => a.p !== p);
     const i = this.players.indexOf(p);
     if (i < 0) return;
     this.players.splice(i, 1);
@@ -88,7 +96,10 @@ export class Game {
 
   start() {
     if (!this.players.length) return false;
-    this.players.forEach((p) => { p.cards = [this.draw()]; });
+    this.players.forEach((p) => { p.cards = [this.draw()]; p.stats = turnStats(); });
+    this.held = false;
+    this.awards = [];
+    this.shown = 0;
     this.turn = Math.floor(this.rand() * this.players.length);
     this.round = 0;
     this.deal();
@@ -104,23 +115,64 @@ export class Game {
     return this.song;
   }
 
-  answer(pid, { slot, artist, title, round }) {
+  answer(pid, { slot, artist, title, round }, seconds = 0) {
     const p = this.current;
-    if (this.phase !== 'listen' || p?.pid !== pid || round !== this.round) return null;
+    if (this.phase !== 'listen' || this.held || p?.pid !== pid || round !== this.round) return null;
     if (!Number.isInteger(slot) || slot < 0 || slot > p.cards.length) return null;
     const guess = { artist: text(artist, 60), title: text(title, 80) };
     const ok = fits(p.cards, slot, this.song.year);
+    this.record(p, slot, guess, ok, seconds);
     if (ok) p.cards.splice(slot, 0, this.song);
     this.result = { ok, slot, guess, named: named(guess, this.song), won: p.cards.length >= this.goal };
     this.phase = this.result.won ? 'won' : 'reveal';
+    if (this.result.won) { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand, 6, earnedTimeline); }
     return this.result;
   }
 
-  allow() { if (this.result) this.result.named = true; }
+  record(p, slot, guess, ok, seconds) {
+    const s = p.stats;
+    const { year, title } = this.song;
+    const older = p.cards[slot - 1]?.year;
+    const newer = p.cards[slot]?.year;
+    const d = Math.floor(year / 10) * 10;
+    if (ok) {
+      s.right += 1; s.streak += 1; s.best = Math.max(s.best, s.streak);
+      s.fastest = Math.min(s.fastest, seconds);
+      s.decades[d] = (s.decades[d] || 0) + 1;
+      if (older && newer && newer - older < s.squeeze) { s.squeeze = newer - older; s.squeezeSong = title; }
+    } else {
+      s.wrong += 1; s.streak = 0;
+      s.lost[d] = (s.lost[d] || 0) + 1;
+      const off = older > year ? older - year : year - newer;
+      if (off > s.miss) { s.miss = off; s.missSong = title; }
+    }
+    s.slowest = Math.max(s.slowest, seconds);
+    s.total += seconds;
+    if (!guess.title && !guess.artist) return;
+    const got = parts(guess, this.song);
+    s.guesses += 1;
+    if (got.title && got.artist) s.named += 1; else if (got.title) s.titles += 1; else if (got.artist) s.singers += 1;
+    else s.quotes.push({ guess, song: title });
+  }
+
+  allow() {
+    if (!this.result || this.result.named) return;
+    this.result.named = true;
+    const s = this.current.stats;
+    s.named += 1;
+    s.quotes = s.quotes.filter((q) => q.guess !== this.result.guess);
+  }
+
+  hold(on) {
+    if (on && !['listen', 'reveal'].includes(this.phase)) return false;
+    this.held = on;
+    return true;
+  }
 
   next() {
     if (this.phase === 'lobby' || this.phase === 'won' || !this.players.length) return null;
     this.turn = (this.turn + 1) % this.players.length;
+    this.held = false;
     return this.deal();
   }
 
@@ -130,7 +182,8 @@ export class Game {
     const open = this.phase !== 'listen' && this.phase !== 'lobby';
     const card = ({ title, artist, year }) => ({ title, artist, year });
     return {
-      phase: this.phase, round: this.round, goal: this.goal,
+      phase: this.phase, round: this.round, goal: this.goal, held: this.held,
+      awards: this.phase === 'won' ? this.awards.slice(0, this.shown).filter((a) => a.p === me).map(({ title, text: t, emoji }) => ({ title, text: t, emoji })) : [],
       players: this.players.map((p) => ({ name: p.name, look: p.look, count: p.cards.length, on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
       mine: !!me && this.phase !== 'lobby' && me === this.current, who: this.current?.name || '', cards: (me?.cards || []).map(card),
       song: open && this.song ? card(this.song) : null,
@@ -144,7 +197,7 @@ export class Game {
 
   static restore(songs, s) {
     const g = new Game(songs, { avoid: s.used, goal: s.goal });
-    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), on: false }));
+    g.players = s.players.map((p) => ({ ...p, look: cleanLook(p.look), stats: { ...turnStats(), ...p.stats }, on: false }));
     g.turn = Math.min(s.turn, g.players.length - 1);
     g.round = s.round;
     g.phase = s.phase;

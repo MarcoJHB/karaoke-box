@@ -23,7 +23,9 @@ A timeline party game for up to 12 people, inspired by the Hitster card game.
 2. Anyone presses Start. Each player begins with one song on their timeline.
 3. On your turn, 30 seconds of a mystery song plays, from a minute in. Drag it into the right place on your phone and press Send. Wrong place, and you don't keep it.
 4. Name the song and artist too, and you get to sing the rest of it.
-5. First to 10 songs wins.
+5. First to 10 songs wins, then the awards come out.
+
+Anyone can pause between songs or during a turn. Clips can't be replayed.
 
 There are about 400 US hits, with several from every year since 1960. Phones talk straight to the laptop. [PeerJS](https://peerjs.com)'s free service only introduces them. On networks that block that, the same messages go through a public relay, encrypted with a key made from the game code. There is no account and nothing is stored online.
 
