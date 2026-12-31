@@ -129,6 +129,13 @@ nav b{color:var(--green)}
 .bars i:nth-child(2n){animation-duration:.7s}.bars i:nth-child(3n){animation-duration:1.3s;animation-delay:-.5s}.bars i:nth-child(4n){animation-delay:-.8s}
 .bars.still i{animation:none;height:9px;background:#555}
 @keyframes bar{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
+.board{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:900px}
+.board div{background:var(--raise);border-radius:8px;padding:8px 16px;font-size:clamp(15px,4cqh,24px);font-weight:700;display:flex;gap:12px;align-items:baseline}
+.board b{color:var(--green);font-size:1.3em}
+.board .out{opacity:.4;text-decoration:line-through}
+.board .hot{background:var(--green);color:#000}
+.board .hot b{color:#000}
+.count{font-size:clamp(40px,18cqh,120px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .reveal{display:flex;gap:18px;align-items:center;text-align:left}
 .reveal img{height:min(26cqh,150px);border-radius:8px;aspect-ratio:16/9;object-fit:cover}
 .reveal div{display:grid}

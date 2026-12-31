@@ -1,9 +1,9 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { fold } from './match.js?v=mybrgab4';
+import { fold } from './match.js?v=mybrv5ak';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
-const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+export const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 export const fits = (cards, slot, year) => Number.isInteger(slot) && slot >= 0 && slot <= cards.length
   && (slot === 0 || cards[slot - 1].year <= year) && (slot === cards.length || cards[slot].year >= year);
@@ -30,11 +30,15 @@ function close(guess, truth) {
 const titles = (t) => [t, t.replace(/\s*\([^)]*\)\s*/g, ' '), ...(t.match(/\(([^)]{4,})\)/) || []).slice(1)].filter((x) => x.trim());
 const artists = (a) => [a, ...a.split(/\s*(?:&|,|\bfeat\.?|\band\b|\bwith\b)\s*/i)].filter((x) => x.trim());
 const lastName = (a) => { const w = fold(a).split(' '); return w.length === 2 && w[1].length > 4 ? w[1] : ''; };
-export function named(guess, song) {
-  const hit = (artist, title) => artists(song.artist).some((a) => close(artist, a) || (lastName(a) && fold(artist) === lastName(a)))
-    && titles(song.title).some((t) => close(title, t));
-  return hit(guess.artist, guess.title) || hit(guess.title, guess.artist);
+const isArtist = (g, song) => artists(song.artist).some((a) => close(g, a) || (!!lastName(a) && fold(g) === lastName(a)));
+const isTitle = (g, song) => titles(song.title).some((t) => close(g, t));
+// Which parts are right. Either answer may be typed in either box.
+export function parts(guess, song) {
+  const straight = { title: isTitle(guess.title, song), artist: isArtist(guess.artist, song) };
+  const swapped = { title: isTitle(guess.artist, song), artist: isArtist(guess.title, song) };
+  return Number(swapped.title) + Number(swapped.artist) > Number(straight.title) + Number(straight.artist) ? swapped : straight;
 }
+export const named = (guess, song) => { const p = parts(guess, song); return p.title && p.artist; };
 
 export class Game {
   constructor(songs, { rand = Math.random, avoid = [], goal = GOAL } = {}) {

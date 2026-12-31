@@ -87,12 +87,12 @@ try:
         ph.get_by_role('button', name='Send').click()
         final = not is_wrong and n + 1 >= 10
         if final: break
-        expect(host.locator('.game .big')).to_have_text('Wrong place' if is_wrong else 'Right place!')
+        expect(host.locator('#game .big')).to_have_text('Wrong place' if is_wrong else 'Right place!')
         expect(host.locator('.reveal')).to_contain_text(song[1]); expect(host.locator('.reveal b')).to_have_text(str(y)); expect(ph.locator('main h1')).to_have_text('Wrong place' if is_wrong else 'Right place!')
         count = int(host.locator('.gplayer.turn > b').inner_text()); assert count == (n if is_wrong else n + 1)
         if is_wrong: shot(host, 7); ok('wrong place: not kept')
         if turns == 1: shot(host, 8); shot(ph, 9); ok('right place: kept')
-        if turns == 4: expect(host.locator('.game')).to_contain_text('said no idea'); expect(host.get_by_role('button', name='Count their answer anyway')).to_be_visible()
+        if turns == 4: expect(host.locator('#game')).to_contain_text('said no idea'); expect(host.get_by_role('button', name='Count their answer anyway')).to_be_visible()
         if sing:
             shot(host, 10); ph.get_by_role('button', name='Sing it').click(); expect(host.locator('#game')).to_be_hidden(); expect(host.locator('#title')).to_have_text(song[1]); at = host.evaluate('fake.t'); assert at >= 60 and host.evaluate('fake.id') == song[3]
             expect(other.get_by_text('is singing')).to_be_visible()

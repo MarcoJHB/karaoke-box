@@ -1,6 +1,6 @@
 // Phones talk straight to the laptop (WebRTC). PeerJS's free service only introduces them to each other.
 // If a network blocks that, both sides fall back to an encrypted relay (relay.js).
-import { relay, secrets } from './relay.js?v=mybrgab4';
+import { relay, secrets } from './relay.js?v=mybrv5ak';
 
 const query = new URLSearchParams(location.search);
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -95,6 +95,7 @@ export function openRoom(code, on) {
 // Phone side. on: { status('joining' | 'joined' | 'lost' | 'missing'), message(msg) }
 export function joinRoom(code, hello, on) {
   let closed = false; let line = null; let attempt = 0; let last = 0; let timers = []; let open = [];
+  let pinged = 0; let trip = 0;
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const stop = () => { timers.forEach(clearTimeout); timers = []; open.forEach((c) => { try { c.close(); } catch { /* starting over anyway */ } }); open = []; line = null; };
   const again = (why) => { if (closed) return; stop(); attempt += 1; on.status(why); later(connect, 1200); };
@@ -113,8 +114,10 @@ export function joinRoom(code, hello, on) {
       open = [ch];
       ch.send(hello());
       on.status('joined');
+      pinged = performance.now();
+      ch.send({ t: 'ping' });
     };
-    const take = (ch, msg) => { if (line !== ch) return; last = Date.now(); if (msg && msg.t !== 'pong') on.message(msg); };
+    const take = (ch, msg) => { if (line !== ch) return; last = Date.now(); if (msg?.t === 'pong') { if (pinged) trip = performance.now() - pinged; pinged = 0; } else if (msg) on.message(msg); };
     const viaRelay = () => {
       if (relaying || mine !== attempt || line) return;
       relaying = true;
@@ -150,6 +153,7 @@ export function joinRoom(code, hello, on) {
   }
   const beat = setInterval(() => {
     if (closed || !line) return;
+    pinged = performance.now();
     try { line.send({ t: 'ping' }); } catch { /* handled below */ }
     if (Date.now() - last > 12000) again('lost');
   }, 4000);
@@ -158,6 +162,7 @@ export function joinRoom(code, hello, on) {
   on.status('joining');
   connect();
   return {
+    lag: () => Math.round(trip), // there and back, in milliseconds
     send(msg) { if (!line) return false; try { line.send(msg); return true; } catch { return false; } },
     close() { closed = true; stop(); clearInterval(beat); document.removeEventListener('visibilitychange', wake); },
   };

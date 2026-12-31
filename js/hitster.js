@@ -1,9 +1,9 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=mybrgab4';
-import { SONGS } from './songs.js?v=mybrgab4';
-import { openRoom, newCode } from './link.js?v=mybrgab4';
-import { read, write } from './store.js?v=mybrgab4';
-import qrcode from '../vendor/qrcode.mjs?v=mybrgab4';
+import { Game } from './game.js?v=mybrv5ak';
+import { SONGS } from './songs.js?v=mybrv5ak';
+import { openRoom, newCode } from './link.js?v=mybrv5ak';
+import { read, write } from './store.js?v=mybrv5ak';
+import { qr, joinUrl as urlFor } from './qr.js?v=mybrv5ak';
 
 export function setupHitster({ h, icon, toast, engine }) {
   const $ = (id) => document.getElementById(id);
@@ -15,27 +15,7 @@ export function setupHitster({ h, icon, toast, engine }) {
 
   const keep = () => { try { sessionStorage.setItem('karaoke-box:game', JSON.stringify(game && game.phase !== 'lobby' ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ } };
   const active = () => !!game && !['lobby', 'won'].includes(game.phase);
-  const joinUrl = () => { const u = new URL('play.html', location.href); u.search = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.search : ''; u.hash = code; return u.href; };
-
-  function qr(text) {
-    const q = qrcode(0, 'M');
-    q.addData(text);
-    q.make();
-    const n = q.getModuleCount();
-    let d = '';
-    for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`);
-    svg.setAttribute('class', 'qr');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'QR code to join the game');
-    svg.setAttribute('shape-rendering', 'crispEdges');
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', d);
-    svg.append(p);
-    return svg;
-  }
+  const joinUrl = () => urlFor(code);
 
   /* Room */
   function open(restore) {
@@ -84,6 +64,7 @@ export function setupHitster({ h, icon, toast, engine }) {
   /* Turns */
   function start() {
     if (!game.players.length) return;
+    if (engine.busy() && !['won'].includes(game.phase)) { toast('Finish or end the other game first.'); return; }
     if (game.phase === 'won') { const { players } = game; game = new Game(SONGS, { avoid: read('played', []) }); game.players = players; }
     if (game.start()) playSong();
   }

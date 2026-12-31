@@ -1,7 +1,7 @@
 // Finds a song's YouTube video without a key, from open music databases, then checks it really is that song.
-import { fold, similarity } from './match.js?v=mybrgab4';
-import { videoIdFrom, lookup, search } from './youtube.js?v=mybrgab4';
-import { read, write } from './store.js?v=mybrgab4';
+import { fold, similarity } from './match.js?v=mybrv5ak';
+import { videoIdFrom, lookup, search } from './youtube.js?v=mybrv5ak';
+import { read, write } from './store.js?v=mybrv5ak';
 
 const json = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });

@@ -27,6 +27,10 @@ A timeline party game for up to 12 people, inspired by the Hitster card game.
 
 There are about 400 US hits, with several from every year since 1960. Phones talk straight to the laptop. [PeerJS](https://peerjs.com)'s free service only introduces them. On networks that block that, the same messages go through a public relay, encrypted with a key made from the game code. There is no account and nothing is stored online.
 
+## Blind Test mode
+
+Everyone's phone is a buzzer. A hidden song plays, the first to buzz stops it and has 20 seconds to type the song and artist, for a point each. Miss, and you're out for that song while the music carries on. First to 10 points wins. Phones on slower connections get their delay taken into account, so close races stay fair.
+
 ## Lyric timing
 
 Lyrics are timed to the album recording, but music videos often add footage. The app uses [SponsorBlock](https://sponsor.ajay.app) data to know which parts of a video aren't music. When a video is a different cut that nobody has marked, the app shows a few lines and asks you to click the one you hear. It only asks once per video.
@@ -52,6 +56,7 @@ Without a key, videos come from TheAudioDB and Wikidata, which cover most well-k
 | F | Full screen |
 | S | The next line starts now (or the first line, when the app asks) |
 | Up / Down | Lyrics a bit sooner or later |
+| V | Vocals on or off (swaps to a karaoke version) |
 | C | Show or hide lyrics |
 | L | Fix lyrics or change the video |
 | / | Search |
@@ -64,7 +69,8 @@ There is no build step.
 npm start            # then open http://localhost:5173
 npm test             # logic tests
 npm run test:browser # whole app, needs Python and Playwright
-python3 tests/game_browser_test.py # a full game, also needs: npm i peer aedes ws
+python3 tests/game_browser_test.py # a full Hitster game, also needs: npm i peer aedes ws
+python3 tests/blind_browser_test.py # a full Blind Test game
 node tools/stamp.mjs  # run before each release
 ```
 

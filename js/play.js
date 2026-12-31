@@ -1,5 +1,5 @@
-import './fresh.js?v=mybrgab4';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybrgab4';
+import './fresh.js?v=mybrv5ak';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybrv5ak';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -67,8 +67,48 @@ const card = (c) => h('div', { className: `card d${Math.floor(c.year / 10) % 10}
 const score = () => h('div', { className: 'score', id: 'score' }, ...state.players.map((p) => h('span', { className: `${p.turn ? 'turn' : ''}${p.on ? '' : ' off'}` }, p.me ? 'You' : p.name, h('b', { textContent: p.count }))));
 const myLine = () => h('div', { className: 'line', style: 'gap:6px' }, ...state.cards.map(card));
 
+/* Blind test */
+let blindTimer; let deadline = 0;
+function drawBlind() {
+  const s = state;
+  const key = `b${s.phase}${s.round}${s.mine}${s.locked}${s.loading}`;
+  if (key === drawn) { $('score')?.replaceWith(score()); return; }
+  drawn = key;
+  awake();
+  clearInterval(blindTimer);
+  if (s.phase === 'listen') {
+    const b = h('button', { textContent: s.loading ? 'Next song coming' : s.locked ? 'You’re out for this song' : 'BUZZ', disabled: s.locked || s.loading, onpointerdown: press, onclick: press });
+    let done = false;
+    function press() {
+      if (done || b.disabled) return;
+      done = true;
+      navigator.vibrate?.(60);
+      send({ t: 'buzz', round: s.round, lag: link.lag() });
+      setTimeout(() => { done = false; }, 1500); // in case it got lost on the way
+    }
+    show(score(), h('div', { className: 'buzz' }, b));
+  } else if (s.phase === 'answer' && s.mine) {
+    navigator.vibrate?.([80, 60, 80]);
+    const song = h('input', { placeholder: 'Song', maxLength: 80, autocomplete: 'off', 'aria-label': 'Song', enterKeyHint: 'next' });
+    const artist = h('input', { placeholder: 'Artist', maxLength: 60, autocomplete: 'off', 'aria-label': 'Artist', enterKeyHint: 'send' });
+    const clock = h('p', { className: 'clock', textContent: s.left });
+    let gone = false;
+    const go = () => { if (gone) return; gone = true; clearInterval(blindTimer); send({ t: 'answer', round: s.round, title: song.value, artist: artist.value }); };
+    show(h('form', { onsubmit: (e) => { e.preventDefault(); if (!artist.value && document.activeElement === song) { artist.focus(); return; } go(); }, style: 'display:grid;gap:12px' },
+      h('h1', { textContent: 'You’re first! What is it?' }), clock, song, artist, h('button', { className: 'go', type: 'button', textContent: 'Send', onclick: go }), h('button', { type: 'submit', hidden: true })));
+    song.focus();
+    deadline = Date.now() + s.left * 1000;
+    blindTimer = setInterval(() => { const n = Math.ceil((deadline - Date.now()) / 1000); clock.textContent = Math.max(0, n); if (n <= 0) go(); }, 200);
+  } else if (s.phase === 'answer') show(score(), h('div', { className: 'center' }, h('h1', { textContent: `${s.who} buzzed first` }), h('p', { className: 'dim', textContent: s.locked ? 'You’re out for this song.' : 'Stay ready. If they miss, you can still buzz.' })));
+  else if (s.phase === 'reveal') show(h('h1', { className: s.result.points ? 'yes' : 'no', textContent: s.result.points ? `${s.mine ? 'You get' : `${s.who} gets`} ${s.result.points === 2 ? '2 points' : '1 point'}!` : 'Nobody got it' }), card(s.song), score(),
+    h('div', { style: 'flex:1' }), s.mine && s.result.title && s.result.artist ? btn('Sing it', () => send({ t: 'sing' })) : null, btn('Next song', () => send({ t: 'next' }), 'go'));
+  else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), card(s.song), score(), h('div', { style: 'flex:1' }), btn('Play again', () => send({ t: 'start' }), 'go'));
+}
+
 function draw() {
   const s = state;
+  if (s.game === 'blind' && s.phase !== 'lobby') { drawBlind(); return; }
   // While someone is dragging or typing, only the scores and the button may change.
   const key = `${s.phase}${s.round}${s.mine}${s.result?.named || ''}`;
   if (key === drawn) {

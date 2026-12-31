@@ -1,15 +1,16 @@
-import './fresh.js?v=mybrgab4';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybrgab4';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybrgab4';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybrgab4';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybrgab4';
-import { searchSongs } from './catalog.js?v=mybrgab4';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybrgab4';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybrgab4';
-import { KNOWN } from './known.js?v=mybrgab4';
-import { setupHitster } from './hitster.js?v=mybrgab4';
-import { Player, errorText } from './player.js?v=mybrgab4';
-import { read, write } from './store.js?v=mybrgab4';
+import './fresh.js?v=mybrv5ak';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybrv5ak';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybrv5ak';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybrv5ak';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybrv5ak';
+import { searchSongs } from './catalog.js?v=mybrv5ak';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybrv5ak';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybrv5ak';
+import { KNOWN } from './known.js?v=mybrv5ak';
+import { setupBlind } from './blind.js?v=mybrv5ak';
+import { setupHitster } from './hitster.js?v=mybrv5ak';
+import { Player, errorText } from './player.js?v=mybrv5ak';
+import { read, write } from './store.js?v=mybrv5ak';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -565,6 +566,8 @@ function drawControls() {
   $('play').disabled = !on && !queue.length;
   $('openLyrics').disabled = !current;
   $('skip').disabled = !on && !queue.length;
+  $('vocals').disabled = !on || !!guest;
+  $('vocals').setAttribute('aria-pressed', on && current.kind !== 'backing');
   $('lyricsOn').setAttribute('aria-pressed', on && showLyrics);
   const secret = !!guest?.hidden;
   if (secret) for (const id of ['restart', 'seek', 'lyricsOn', 'sooner', 'later', 'openLyrics']) $(id).disabled = true;
@@ -655,6 +658,25 @@ fill($('volume'));
 player.volume = settings.volume;
 $('volume').addEventListener('input', () => { settings.volume = Number($('volume').value); fill($('volume')); player.setVolume(settings.volume); saveSettings(); });
 $('tempo').addEventListener('change', () => player.setRate(Number($('tempo').value)));
+// YouTube has one volume for the whole song, so turning the singer off means swapping to a karaoke version.
+let swapping = false;
+async function toggleVocals() {
+  if (phase !== 'playing' || guest || swapping) return;
+  const item = current;
+  const mine = turn;
+  const backing = item.kind !== 'backing';
+  if (backing && !settings.key) { toast('No vocals versions need YouTube search connected first.'); openSettings(); return; }
+  const other = { ...item, kind: backing ? 'backing' : 'video', videoId: backing ? '' : item.original || '', original: backing ? item.videoId : '' };
+  swapping = true;
+  toast(backing ? 'Looking for a version without vocals' : 'Bringing the singer back');
+  try {
+    // The song keeps playing until there is something to swap to.
+    if (!other.videoId) other.videoId = (await findVideo(other, settings.key))?.videoId || '';
+    if (mine !== turn) return;
+    if (other.videoId) play(other); else toast('No version without vocals found for this one.');
+  } catch (e) { if (mine === turn) toast(e.message); } finally { swapping = false; }
+}
+$('vocals').addEventListener('click', toggleVocals);
 const toggleLyrics = () => { if (phase === 'playing' && !guest?.hidden) { showLyrics = !showLyrics; drawControls(); } };
 $('lyricsOn').addEventListener('click', toggleLyrics);
 
@@ -728,7 +750,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key.startsWith('Arrow') && e.target.closest('input')) return;
   const live = phase === 'playing' && player.p;
   const act = {
-    ' ': togglePlay, f: toggleFull, n: next, s: markNow, c: toggleLyrics, l: openFix, '/': () => $('q').focus(),
+    ' ': togglePlay, f: toggleFull, n: next, s: markNow, c: toggleLyrics, v: toggleVocals, l: openFix, '/': () => $('q').focus(),
     ArrowUp: () => nudge(-0.25), ArrowDown: () => nudge(0.25),
     ArrowLeft: () => live && player.seek(player.time - 5), ArrowRight: () => live && player.seek(player.time + 5),
   }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -771,17 +793,20 @@ const engine = {
     persist();
     play({ uid: uid(), kind: 'video', duration: 0, singer: '', thumb: thumb(song.videoId), ...song }, true);
   },
+  pause() { if (guest) player.pause(); },
+  resume() { if (guest) player.p?.playVideo(); },
   replay() { if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
   reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },
   release() { guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
 };
-const hitster = setupHitster({ h, icon, toast, engine });
+const games = { hitster: setupHitster({ h, icon, toast, engine }), blind: setupBlind({ h, icon, toast, engine }) };
 function setMode(mode) {
   document.querySelectorAll('[data-mode]').forEach((b) => { if (b.dataset.mode === mode) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('songPanel').hidden = mode !== 'karaoke';
   $('gamePanel').hidden = mode !== 'hitster';
-  if (mode === 'hitster' && !guest) { if (phase === 'playing') player.pause(); clearInterval(countdown); }
-  hitster.show(mode === 'hitster');
+  $('blindPanel').hidden = mode !== 'blind';
+  if (mode !== 'karaoke' && !guest) { if (phase === 'playing') player.pause(); clearInterval(countdown); }
+  for (const [name, g] of Object.entries(games)) g.show(mode === name);
 }
 document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -790,5 +815,5 @@ rememberSinger('');
 setUnder();
 showNext();
 drawAll();
-if (hitster.waiting()) setMode('hitster');
+for (const name of Object.keys(games)) if (games[name].waiting()) setMode(name);
 requestAnimationFrame(frame);

@@ -1,0 +1,49 @@
+"""A full blind test: one laptop, two phones. Uses the setup from game_browser_test.py."""
+import pathlib
+__file__ = str(pathlib.Path(__file__).resolve())
+exec((pathlib.Path(__file__).parent / 'game_browser_test.py').read_text().split("try:\n  with sync_playwright")[0])
+try:
+  with sync_playwright() as p:
+    b = p.chromium.launch(args=['--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks', '--autoplay-policy=no-user-gesture-required']); errors = []
+    def new(size, mobile=False):
+        c = b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=mobile, is_mobile=mobile); route(c); pg = c.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text and '404' not in m.text else None); return pg
+    host = new((1280, 620)); shot = lambda pg, n: SHOTS and pg.screenshot(path=str(SHOTS / f'b{n}.png'))
+    Q = f'?peer={PORT}&relay={RELAY}'
+    host.goto(BASE + Q); host.get_by_role('button', name='Blind Test').click(); L = host.locator('#blind')
+    expect(L.locator('svg.qr')).to_be_visible(timeout=15000); code = L.locator('.code b').inner_text(); ph = {}
+    for n in ('Marco', 'Camille'):
+        x = new((390, 780), True); x.goto(f"{BASE}play.html{Q}{'&direct=0' if n == 'Camille' else ''}#{code}"); x.get_by_placeholder('Your name').fill(n); x.get_by_role('button', name='Join').click(); expect(x.get_by_text('You’re in!')).to_be_visible(timeout=15000); ph[n] = x
+    M, C = ph['Marco'], ph['Camille']; shot(host, 1); ok('both phones join')
+    M.get_by_role('button', name='Start game').click()
+    song = lambda: next(s for s in SONGS if s[3] == host.evaluate('window.fake.id'))
+    buzz = lambda x: x.get_by_role('button', name='BUZZ', exact=True)
+    def ready(): expect(L.locator('.bars:not(.still)')).to_be_visible(timeout=15000); expect(buzz(M)).to_be_enabled()
+    def say(x, t, a): x.get_by_label('Song').fill(t); x.get_by_label('Artist').fill(a); x.get_by_role('button', name='Send').click()
+    ready(); s = song(); assert host.evaluate('fake.from') == 60
+    assert s[1] not in host.inner_text('body') + host.title() + M.inner_text('body'); shot(host, 2); shot(M, 3); ok('hidden song plays, buzzers live')
+    buzz(M).tap(); expect(L).to_contain_text('Marco buzzed!'); assert host.evaluate('fake.s') == 2; expect(C.get_by_text('Marco buzzed first')).to_be_visible(); shot(host, 4); shot(M, 5); ok('buzz stops the music')
+    say(M, 'wrong', 'answer'); expect(L).to_contain_text('Anyone else?'); assert host.evaluate('fake.s') == 1; expect(M.get_by_role('button', name='You’re out')).to_be_disabled(); ok('a miss locks you out and the music carries on')
+    buzz(C).tap(); say(C, s[1].lower(), s[0].lower()); expect(L).to_contain_text('2 points for Camille!'); expect(L.locator('.reveal')).to_contain_text(s[1]); assert host.evaluate('fake.s') == 1; shot(host, 6); shot(C, 7); ok('the other player steals it for 2 points')
+    C.get_by_role('button', name='Sing it').click(); expect(L).to_be_hidden(); expect(host.locator('#title')).to_have_text(s[1]); C.get_by_role('button', name='Done singing').click(); ok('and can sing it')
+    ready(); s = song(); buzz(M).tap(); say(M, s[1], ''); expect(L).to_contain_text('1 point for Marco!'); expect(L).to_contain_text('Got the song, not the artist'); M.get_by_role('button', name='Next song').click(); ok('half an answer is 1 point')
+    ready()  # both press at once: the slower line must not lose for being slow
+    M.evaluate("window.go=()=>document.querySelector('.buzz button').dispatchEvent(new PointerEvent('pointerdown'))"); C.evaluate("window.go=()=>document.querySelector('.buzz button').dispatchEvent(new PointerEvent('pointerdown'))")
+    M.evaluate('go()'); C.evaluate('go()'); expect(L).to_contain_text('buzzed!'); assert L.locator('.board .hot').count() == 1; ok('two buzzes at once: exactly one wins')
+    w = M if 'Marco' in L.locator('.big').inner_text() else C; o = C if w is M else M
+    say(w, 'nope', ''); buzz(o).tap(); say(o, 'close enough', ''); expect(L).to_contain_text('Nobody got it'); host.get_by_role('button', name='close enough').click(); expect(L).to_contain_text('2 points for'); ok('everyone misses: revealed, and a near miss can be counted')
+    expect(L.locator('.bars:not(.still)')).to_be_visible(timeout=20000); ok('next song starts by itself')
+    ready(); before = L.locator('.board b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); L.get_by_role('button', name='Carry on').click(); expect(L.locator('.bars:not(.still)')).to_be_visible(timeout=20000); assert L.locator('.board b').all_inner_texts() == before
+    expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); ok('the laptop can reload mid-game')
+    host.get_by_role('button', name='Hitster').click(); expect(host.locator('#game')).to_contain_text('Scan to play'); host.get_by_role('button', name='Blind Test').click(); expect(L).to_be_visible(); ok('looking at Hitster doesn’t disturb the game')
+    ready(); buzz(M).tap(); expect(M.get_by_label('Song')).to_be_visible(); M.get_by_label('Song').fill(song()[1]); expect(L).to_contain_text('for Marco!' , timeout=26000); ok('time runs out: what was typed still counts')
+    for _ in range(8):
+        if 'wins!' in L.inner_text(): break
+        M.get_by_role('button', name='Next song').click(); ready(); s = song(); buzz(M).tap(); say(M, s[1], s[0]); expect(L.locator('.reveal')).to_be_visible()
+    expect(L).to_contain_text('Marco wins!'); expect(M.get_by_text('You win!')).to_be_visible(); shot(host, 8); ok('first to ten wins')
+    C.get_by_role('button', name='Play again').click(); ready(); assert L.locator('.board b').all_inner_texts() == ['0', '0']; ok('play again')
+    host.get_by_role('button', name='End game').click(); expect(L).to_contain_text('Scan to buzz'); assert host.evaluate('fake.s') != 1; ok('ending stops the music')
+    assert not errors, errors; ok('no errors in the console'); b.close()
+finally:
+    broker.terminate(); relay.terminate()
+print(f'{passed} checks passed')

@@ -187,7 +187,9 @@ with sync_playwright() as p:
     page.fill('#key', 'goodkey'); btn('Save').click()
     page.locator('#openSettings').click(); assert page.input_value('#key') == '' and 'goodkey' not in page.content(); btn('Save').click(); assert page.evaluate("JSON.parse(localStorage['karaoke-box:settings']).key") == 'goodkey'; ok('a saved key is never shown again')
     find('test so'); page.get_by_text('No vocals', exact=True).click(); play_now('Test Song'); playing('karaoke0001'); seek(9); expect(page.locator('#lyrics .line')).to_have_count(0); ok('no vocals finds a karaoke video and leaves its own lyrics alone')
-    page.get_by_text('Music video', exact=True).click(); find('obscure'); play_now('Obscure Song'); until("fake.s===1&&fake.id!=='karaoke0001'"); assert any('Obscure Song' in x for x in state['yt']); ok('with a key, any song is searched on YouTube')
+    page.get_by_text('Music video', exact=True).click(); find('test so'); play_now('Test Song'); playing('testsong001'); expect(btn('Vocals')).to_have_attribute('aria-pressed', 'true')
+    btn('Vocals').click(); playing('karaoke0001'); expect(btn('Vocals')).to_have_attribute('aria-pressed', 'false'); page.evaluate('document.activeElement.blur()'); page.keyboard.press('v'); playing('testsong001'); expect(btn('Vocals')).to_have_attribute('aria-pressed', 'true'); ok('vocals off swaps to a karaoke version, and back')
+    find('obscure'); play_now('Obscure Song'); until("fake.s===1&&fake.id!=='karaoke0001'"); assert any('Obscure Song' in x for x in state['yt']); ok('with a key, any song is searched on YouTube')
 
     find('testers', 6); play_now('Test Song'); play_now('Short One'); page.wait_for_timeout(900); assert fake('id') in ('shortsong01', None); assert 'Test Song' not in ly.inner_text(); ok('switching fast keeps the right song')
     page.evaluate("localStorage.removeItem('karaoke-box:songs')"); page.reload(); find('testers', 6); play_now('Test Song'); playing('testsong001')
