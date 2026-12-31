@@ -1,5 +1,5 @@
-import './fresh.js?v=mybqrzcp';
-import { joinRoom, cleanCode, newId } from './link.js?v=mybqrzcp';
+import './fresh.js?v=mybqy2ig';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybqy2ig';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -39,7 +39,9 @@ function joinScreen(problem = '') {
 function enter() {
   link?.close();
   joined = false;
-  show(h('div', { className: 'center' }, h('h1', { textContent: 'Joining' })));
+  const help = h('p', { className: 'dim', hidden: true, textContent: 'This is taking a while. Try the same Wi-Fi as the laptop, or switch Wi-Fi off and use mobile data.' });
+  show(h('div', { className: 'center' }, h('h1', { textContent: 'Joining' }), help));
+  setTimeout(() => { help.hidden = false; }, 9000);
   drawn = 'joining';
   link = joinRoom(code, () => ({ t: 'hello', pid: id, name }), {
     status(s) {
