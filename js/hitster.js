@@ -1,12 +1,12 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=myc3kg8b';
-import { SONGS } from './songs.js?v=myc3kg8b';
-import { openRoom, newCode } from './link.js?v=myc3kg8b';
-import { BUILD } from './fresh.js?v=myc3kg8b';
-import { makeFinale, statsTable } from './finale.js?v=myc3kg8b';
-import { face } from './face.js?v=myc3kg8b';
-import { read, write } from './store.js?v=myc3kg8b';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc3kg8b';
+import { Game, points } from './game.js?v=myc5t7gi';
+import { SONGS } from './songs.js?v=myc5t7gi';
+import { openRoom, newCode } from './link.js?v=myc5t7gi';
+import { BUILD } from './fresh.js?v=myc5t7gi';
+import { makeFinale, statsTable } from './finale.js?v=myc5t7gi';
+import { face } from './face.js?v=myc5t7gi';
+import { read, write } from './store.js?v=myc5t7gi';
+import { qr, joinUrl as urlFor } from './qr.js?v=myc5t7gi';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;
@@ -185,8 +185,8 @@ export function setupHitster({ h, icon, toast, engine }) {
   const finale = makeFinale({
     h, btn, getGame: () => game, winner: (g) => g.current, start, end, update, draw,
     extra: (g) => h('p', { className: 'sub', textContent: `Song number ${g.goal}: ${g.song.title} by ${g.song.artist}, ${g.song.year}` }),
-    table: (g) => [timeline(), statsTable(h, ['Songs', 'Right', 'Wrong', 'Named', 'Sung', 'Best run', 'Average turn', 'Games won'],
-      [...g.players].sort((a, b) => b.cards.length - a.cards.length).map((p) => { const x = p.stats; const n = x.right + x.wrong; return [p, p.cards.length, x.right, x.wrong, x.named, x.sung, x.best, n ? `${Math.round(x.total / n)}s` : '', p.wins || 0]; }))],
+    table: (g) => [timeline(), statsTable(h, ['Right', 'Wrong', 'Named', 'Sung', 'Best run', 'Average turn', 'Games won'],
+      [...g.players].sort((a, b) => b.cards.length - a.cards.length).map((p) => { const x = p.stats; const n = x.right + x.wrong; return [p, x.right, x.wrong, x.named, x.sung, x.best, n ? `${Math.round(x.total / n)}s` : '', p.wins || 0]; }))],
   });
   function drawLayer() {
     layer.hidden = !(visible || active()) || game?.phase === 'sing';
@@ -236,7 +236,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     const r = game.result;
     const rows = game.players.map((p) => h('div', { className: `gplayer${on && p === game.current ? ' turn' : ''}${p.on ? '' : ' off'}` },
       h('span', {}, face(p.look), p.name), h('small', { textContent: !p.on ? 'Away' : on && p === game.current ? (game.phase === 'sing' ? 'Singing' : 'Playing') : '' }),
-      h('b', { textContent: p.cards.length }), h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, (p.cards.length / game.goal) * 100)}%` })),
+      h('b', { textContent: points(p) }), h('div', { className: 'prog' }, h('i', { style: `width:${Math.min(100, (points(p) / game.goal) * 100)}%` })),
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18'))));
     panel.replaceChildren(
       h('h2', { textContent: 'Hitster' }),

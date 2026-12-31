@@ -1,4 +1,4 @@
-import qrcode from '../vendor/qrcode.mjs?v=myc3kg8b';
+import qrcode from '../vendor/qrcode.mjs?v=myc5t7gi';
 
 export const joinUrl = (code) => {
   const u = new URL('play.html', location.href);

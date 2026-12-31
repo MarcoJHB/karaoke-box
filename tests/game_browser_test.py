@@ -52,6 +52,8 @@ try:
         ph = new((390, 780), True); ph.goto(f"{BASE}play.html?peer={PORT}&relay={RELAY}{'&direct=0' if name == 'Camille' else ''}#{code}"); ph.get_by_placeholder('Your name').fill(name); ph.get_by_role('button', name='Join').click()
         expect(ph.get_by_text('You’re in!')).to_be_visible(timeout=15000); phones[name] = ph
     expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join, one directly and one through the relay')
+    m = phones['Marco']; m.get_by_role('button', name='Change picture').click(); shot(m, 19); m.get_by_role('radio', name='Critters').tap(); m.get_by_role('button', name='Another one').tap(); src = m.locator('.pic .face').get_attribute('src'); assert 'critters' in src; m.get_by_role('button', name='Join').click(); expect(m.get_by_text('You’re in!')).to_be_visible(timeout=15000)
+    expect(host.locator(f'.names .face[src="{src}"]')).to_have_count(1); expect(host.locator('.gplayer')).to_have_count(2); assert host.locator('.names .face').first.evaluate('e=>e.complete && e.naturalWidth > 0'); ok('pick a style and change picture while waiting')
     bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}&relay={RELAY}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
     # A laptop that hasn't been refreshed all evening: phones still get in, are told if they can't show the game, and the laptop updates itself.
     old = new((1280, 620)); old.goto(f'{BASE}?peer={PORT}&relay={RELAY}'); OV = old.evaluate("document.querySelector('meta[name=build]').content")
@@ -78,11 +80,11 @@ try:
             t0 = host.evaluate('fake.from'); assert t0 == 60, t0; ok('the clip starts a minute in')
             seen = host.inner_text('body') + host.title() + ph.inner_text('body') + other.inner_text('body')
             assert song[1] not in seen and song[3] not in host.content().split('id="game"')[1].split('</main>')[0], 'title leaked'; assert not host.locator('#fakevideo').evaluate("e=>{const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(t)}"); ok('nothing gives the song away')
-            faces = host.locator('#gamePanel svg.face').first.inner_html(); mine = ph.locator('#score .turn svg.face').inner_html()
+            faces = host.locator('#gamePanel .face').first.get_attribute('src'); mine = ph.locator('#score .turn .face').get_attribute('src')
             host.wait_for_timeout(2100); host.evaluate('fake.seekTo(87.5)'); vols = []
             for _ in range(28): host.wait_for_timeout(100); vols.append(host.evaluate('fake.vol'))
             down = [v for v in vols if v < 100]; assert len(down) > 8 and down == sorted(down, reverse=True) and len(set(down)) > 6, vols; ok('the clip fades out'); expect(host.locator('#game')).to_contain_text('all you get', timeout=4000); assert host.evaluate('fake.s') == 2 and host.evaluate('fake.t') < 91
-            assert not ph.get_by_role('button', name='Replay').count() and host.evaluate('fake.vol') == 100; host.locator('#play').click(); expect(host.locator('#game')).to_contain_text('Paused'); host.locator('#play').click(); expect(host.locator('#game')).to_contain_text('all you get'); host.wait_for_timeout(300); assert host.evaluate('fake.s') == 2; assert host.locator('#gamePanel svg.face').first.inner_html() == faces and host.locator('#game .big svg.face').inner_html() == mine; ok('30 seconds and no replay, not even with the play button')
+            assert not ph.get_by_role('button', name='Replay').count() and host.evaluate('fake.vol') == 100; host.locator('#play').click(); expect(host.locator('#game')).to_contain_text('Paused'); host.locator('#play').click(); expect(host.locator('#game')).to_contain_text('all you get'); host.wait_for_timeout(300); assert host.evaluate('fake.s') == 2; assert host.locator('#gamePanel .face').first.get_attribute('src') == faces and host.locator('#game .big .face').get_attribute('src') == mine; ok('30 seconds and no replay, not even with the play button')
             assert all(x.evaluate("document.documentElement.translate===false") for x in (host, ph)); ok('browsers are told not to translate')
             expect(other.get_by_text('is guessing')).to_be_visible(); expect(ph.get_by_role('button', name='Place the song first')).to_be_disabled()
         if turns == 4:
@@ -104,11 +106,11 @@ try:
         if sing: ph.get_by_label('Song').fill(song[1].lower()); ph.get_by_label('Artist').fill(song[0].lower())
         elif turns == 4: ph.get_by_label('Song').fill('no idea')
         ph.get_by_role('button', name='Send').click()
-        final = not is_wrong and n + 1 >= 10
+        final = not is_wrong and n >= 10
         if final: break
         expect(host.locator('#game .big')).to_have_text('Wrong place' if is_wrong else 'Right place!')
         expect(host.locator('.reveal')).to_contain_text(song[1]); expect(host.locator('.reveal b')).to_have_text(str(y)); expect(ph.locator('main h1')).to_have_text('Wrong place' if is_wrong else 'Right place!')
-        count = int(host.locator('.gplayer.turn > b').inner_text()); assert count == (n if is_wrong else n + 1)
+        count = int(host.locator('.gplayer.turn > b').inner_text()); assert count == (n - 1 if is_wrong else n)
         if is_wrong: shot(host, 7); ok('wrong place: not kept')
         if turns == 1: shot(host, 8); shot(ph, 9); ok('right place: kept')
         if turns == 4: expect(host.locator('#game')).to_contain_text('said no idea'); expect(host.get_by_role('button', name='Count their answer anyway')).to_be_visible()
@@ -123,7 +125,7 @@ try:
         else: ph.get_by_role('button', name='Next turn').click()
         if turns == 6:
             expect(host.locator('.bars')).to_be_visible(timeout=16000); ok('next turn starts by itself')
-            who2, p2 = turn(); keep = p2.locator('#score .turn svg.face').inner_html(); p2.reload(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; assert p2.locator('#score .turn svg.face').inner_html() == keep; ok('a phone that reloads gets its cards and face back')
+            who2, p2 = turn(); keep = p2.locator('#score .turn .face').get_attribute('src'); p2.reload(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; assert p2.locator('#score .turn .face').get_attribute('src') == keep; ok('a phone that reloads gets its cards and face back')
         if turns == 8:
             turn(); before = host.locator('.gplayer > b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); [expect(x.get_by_text('Press Carry on')).to_be_visible(timeout=20000) for x in phones.values()]; ok('phones are back before anyone presses Carry on'); host.get_by_role('button', name='Carry on').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == before
             for x in phones.values(): expect(x.locator('#status')).to_have_text('', timeout=30000)
@@ -142,8 +144,8 @@ try:
     for _ in range(9):
         if G.get_by_role('button', name='Next', exact=True).count(): G.get_by_role('button', name='Next', exact=True).click()
     expect(G.locator('.awards')).to_be_visible(); print(G.locator('.awards').inner_text().replace('\n', ' | ')); shot(host, 17); assert ph.locator('.award').count() and other.locator('.award').count(); shot(ph, 13)
-    G.get_by_role('button', name='Scores and stats').click(); expect(G.locator('.stats tr')).to_have_count(3); expect(G.locator('.gcard')).to_have_count(10); shot(host, 18); ok('awards for everyone, then stats and the winning timeline')
-    other.get_by_role('button', name='Play again').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == ['1', '1']; ok('play again starts fresh')
+    G.get_by_role('button', name='Scores and stats').click(); expect(G.locator('.stats tr')).to_have_count(3); expect(G.locator('.gcard')).to_have_count(11); shot(host, 18); ok('awards for everyone, then stats and the winning timeline')
+    other.get_by_role('button', name='Play again').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == ['0', '0']; ok('play again starts fresh')
     host.get_by_role('button', name='Karaoke').click(); expect(host.locator('#q')).to_be_visible(); expect(host.locator('#game')).to_be_visible(); host.get_by_role('button', name='Hitster').click()
     host.get_by_role('button', name='End game').click(); expect(host.get_by_text('Scan to play')).to_be_visible(); assert host.evaluate('fake.s') != 1; expect(phones['Marco'].get_by_text('You’re in!')).to_be_visible(); ok('ending goes back to the lobby and stops the music')
     host.get_by_role('button', name='Karaoke').click(); assert host.evaluate("localStorage['karaoke-box:queue']||'[]'") == '[]' ; ok('the karaoke queue is untouched')

@@ -1,12 +1,14 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc3kg8b';
-import { cleanLook } from './face.js?v=myc3kg8b';
-import { fold } from './match.js?v=myc3kg8b';
+import { awards, earnedTimeline } from './awards.js?v=myc5t7gi';
+import { cleanLook } from './face.js?v=myc5t7gi';
+import { fold } from './match.js?v=myc5t7gi';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
 export const text = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+// Everyone is given their first card, so that one doesn't count.
+export const points = (p) => Math.max(0, p.cards.length - 1);
 export const fits = (cards, slot, year) => Number.isInteger(slot) && slot >= 0 && slot <= cards.length
   && (slot === 0 || cards[slot - 1].year <= year) && (slot === cards.length || cards[slot].year >= year);
 
@@ -130,7 +132,7 @@ export class Game {
     const ok = fits(p.cards, slot, this.song.year);
     this.record(p, slot, guess, ok, seconds);
     if (ok) p.cards.splice(slot, 0, this.song);
-    this.result = { ok, slot, guess, named: named(guess, this.song), won: p.cards.length >= this.goal };
+    this.result = { ok, slot, guess, named: named(guess, this.song), won: points(p) >= this.goal };
     this.phase = this.result.won ? 'won' : 'reveal';
     if (this.result.won) { p.wins = (p.wins || 0) + 1; this.awards = awards(this.players, p, this.rand, 6, earnedTimeline); }
     return this.result;
@@ -191,7 +193,7 @@ export class Game {
     return {
       phase: this.phase, round: this.round, goal: this.goal, held: this.held,
       awards: this.phase === 'won' ? this.awards.slice(0, this.shown).filter((a) => a.p === me).map(({ title, text: t, emoji }) => ({ title, text: t, emoji })) : [],
-      players: this.players.map((p) => ({ name: p.name, look: p.look, count: p.cards.length, on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
+      players: this.players.map((p) => ({ name: p.name, look: p.look, count: points(p), on: p.on, me: p === me, turn: this.phase !== 'lobby' && p === this.current })),
       mine: !!me && this.phase !== 'lobby' && me === this.current, who: this.current?.name || '', cards: (me?.cards || []).map(card),
       song: open && this.song ? card(this.song) : null,
       result: open && this.result ? { ok: this.result.ok, named: this.result.named, won: this.result.won } : null,

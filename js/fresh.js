@@ -1,5 +1,5 @@
 // Browsers can keep an old page while loading new code. If the two don't match, fetch both again once.
-export const BUILD = 'myc3kg8b';
+export const BUILD = 'myc5t7gi';
 // Fetch everything again past the browser's own cache, then start over.
 async function renew() {
   await Promise.all([location.pathname, 'js/app.js', 'js/play.js', 'js/fresh.js', 'css/app.css', 'css/play.css'].map((f) => fetch(f, { cache: 'reload' }).catch(() => {})));

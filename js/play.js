@@ -1,6 +1,6 @@
-import { BUILD, update } from './fresh.js?v=myc3kg8b';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc3kg8b';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc3kg8b';
+import { BUILD, update } from './fresh.js?v=myc5t7gi';
+import { face, randomLook, cleanLook, another, COLORS, STYLES } from './face.js?v=myc5t7gi';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc5t7gi';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -30,10 +30,13 @@ function joinScreen(problem = '') {
   const room = h('input', { value: code, placeholder: 'Code on the big screen', maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Game code' });
   const known = code.length === 6 && !problem;
   const pic = h('div', { className: 'pic' });
+  const kinds = h('div', { className: 'kinds', role: 'radiogroup', 'aria-label': 'Style' });
   const dots = h('div', { className: 'dots', role: 'radiogroup', 'aria-label': 'Colour' });
   const paint = () => {
     store('look', JSON.stringify(look)); // kept from the first moment, and for every game after
     pic.replaceChildren(face(look));
+    if (!kinds.children.length) kinds.append(...STYLES.map(([, label], s) => { const b = h('button', { type: 'button', onclick: () => { if (look.s !== s) look = { ...look, s }; paint(); } }, face({ s, n: s === 3 ? 6 : 1, c: 0 })); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); return b; }));
+    [...kinds.children].forEach((b, s) => b.setAttribute('aria-checked', s === look.s));
     dots.replaceChildren(...COLORS.map((c, i) => { const b = h('button', { type: 'button', style: `background:${c}`, onclick: () => { look = { ...look, c: i }; paint(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === look.c); b.setAttribute('aria-label', `Colour ${i + 1}`); return b; }));
   };
   paint();
@@ -46,7 +49,7 @@ function joinScreen(problem = '') {
     store('name', name);
     store('look', JSON.stringify(look));
     enter();
-  } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, pic, h('button', { type: 'button', textContent: 'New face', onclick: () => { look = { ...randomLook(), c: look.c }; paint(); } }), dots, btn('Join', () => {}, 'go')));
+  } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, pic, kinds, h('button', { type: 'button', textContent: 'Another one', onclick: () => { look = another(look); paint(); } }), dots, btn('Join', () => {}, 'go')));
 }
 const here = (v) => { try { if (v === undefined) return sessionStorage.getItem('karaoke-play:in'); sessionStorage.setItem('karaoke-play:in', v); } catch { /* private mode */ } return ''; };
 let late; let away = false; let answered = null; let fresh = false; let locked = false;
@@ -194,7 +197,7 @@ function draw() {
   awake();
   if (s.phase === 'lobby') {
     const n = s.players.length;
-    show(h('div', { className: 'center' }, h('h1', { textContent: 'You’re in!' }), h('p', { className: 'dim', textContent: n > 1 ? 'Start when everyone has joined.' : 'Waiting for others, or start on your own.' }), score(), btn('Start game', () => send({ t: 'start' }), 'go')));
+    show(h('div', { className: 'center' }, h('h1', { textContent: 'You’re in!' }), h('p', { className: 'dim', textContent: n > 1 ? 'Start when everyone has joined.' : 'Waiting for others, or start on your own.' }), score(), btn('Start game', () => send({ t: 'start' }), 'go'), btn('Change picture', () => { link.close(); found(); joinScreen(); }, 'quiet')));
   } else if (s.phase === 'listen' && s.mine) {
     slot = -1; sent = 0;
     navigator.vibrate?.(120);

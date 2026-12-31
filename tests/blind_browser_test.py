@@ -15,9 +15,9 @@ try:
     for n in ('Marco', 'Camille'):
         x = new((390, 780), True); x.goto(f"{BASE}play.html{Q}{'&direct=0' if n == 'Camille' else ''}#{code}"); x.get_by_placeholder('Your name').fill(n)
         if n == 'Marco':
-            was = x.locator('.pic svg').inner_html(); [x.get_by_role('button', name='New face').tap() for _ in range(3)]; assert x.locator('.pic svg').inner_html() != was; x.get_by_role('radio', name='Colour 5').tap(); expect(x.get_by_role('radio', name='Colour 5')).to_have_attribute('aria-checked', 'true'); mine = x.locator('.pic svg').inner_html(); assert '#9d8bff' in mine; shot(x, 15)
+            was = x.locator('.pic .face').get_attribute('src'); [x.get_by_role('button', name='Another one').tap() for _ in range(3)]; assert x.locator('.pic .face').get_attribute('src') != was; x.get_by_role('radio', name='Colour 5').tap(); expect(x.get_by_role('radio', name='Colour 5')).to_have_attribute('aria-checked', 'true'); mine = x.locator('.pic .face').get_attribute('src'); assert '157, 139, 255' in x.locator('.pic .face').get_attribute('style'); shot(x, 15)
         x.get_by_role('button', name='Join').click(); expect(x.get_by_text('You’re in!')).to_be_visible(timeout=15000); ph[n] = x
-    M, C = ph['Marco'], ph['Camille']; assert L.locator('.names svg.face').first.inner_html() == mine; shot(host, 1); ok('both phones join, with the face and colour they chose')
+    M, C = ph['Marco'], ph['Camille']; assert L.locator('.names .face').first.get_attribute('src') == mine; shot(host, 1); ok('both phones join, with the face and colour they chose')
     assert not host.locator('.gplayer .mini').count()
     names = host.locator('.sounds button').all_inner_texts(); assert len(names) == 9; host.get_by_role('radio', name='Duck').click(); expect(host.get_by_role('radio', name='Duck')).to_have_attribute('aria-checked', 'true'); assert host.evaluate("localStorage['karaoke-box:buzzer']") == '"duck"'
     loud = host.evaluate('''async()=>{const v=document.querySelector('meta[name=build]').content;const {SOUNDS}=await import('./js/sounds.js?v='+v);const o={};for(const s of SOUNDS){const c=new OfflineAudioContext(1,44100*1.6,44100);s.play(c,c.destination,0.01);const d=(await c.startRendering()).getChannelData(0);let p=0,e=0;for(const x of d){p=Math.max(p,Math.abs(x));e+=x*x}o[s.name]=[+p.toFixed(2),+Math.sqrt(e/22050).toFixed(3)]}return o}''')

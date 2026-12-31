@@ -1,17 +1,17 @@
-import { update } from './fresh.js?v=myc3kg8b';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc3kg8b';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc3kg8b';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc3kg8b';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc3kg8b';
-import { searchSongs } from './catalog.js?v=myc3kg8b';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc3kg8b';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc3kg8b';
-import { KNOWN } from './known.js?v=myc3kg8b';
-import { setupBlind } from './blind.js?v=myc3kg8b';
-import { setupHitster } from './hitster.js?v=myc3kg8b';
-import { Player, errorText } from './player.js?v=myc3kg8b';
-import { SONGS } from './songs.js?v=myc3kg8b';
-import { read, write } from './store.js?v=myc3kg8b';
+import { update } from './fresh.js?v=myc5t7gi';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc5t7gi';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc5t7gi';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc5t7gi';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc5t7gi';
+import { searchSongs } from './catalog.js?v=myc5t7gi';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc5t7gi';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc5t7gi';
+import { KNOWN } from './known.js?v=myc5t7gi';
+import { setupBlind } from './blind.js?v=myc5t7gi';
+import { setupHitster } from './hitster.js?v=myc5t7gi';
+import { Player, errorText } from './player.js?v=myc5t7gi';
+import { SONGS } from './songs.js?v=myc5t7gi';
+import { read, write } from './store.js?v=myc5t7gi';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

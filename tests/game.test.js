@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { STYLES, cleanLook, randomLook, another } from '../js/face.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, fits, named } from '../js/game.js';
@@ -46,7 +48,7 @@ test('a whole game: right answers stay, wrong ones don’t, first to ten wins', 
     assert.deepEqual(p.cards.map((c) => c.year), p.cards.map((c) => c.year).sort((x, y) => x - y));
     if (g.phase !== 'won') { assert.equal(g.next(), g.song); assert.notEqual(g.current, p); }
   }
-  assert.equal(g.current, a); assert.equal(a.cards.length, 10);
+  assert.equal(g.current, a); assert.equal(a.cards.length, 11); assert.equal(g.view('a').players.find((p) => p.me).count, 10);
 });
 test('phones can’t cheat or act out of turn', () => {
   const g = new Game(songs, { rand: seeded(3) });
@@ -70,8 +72,14 @@ test('leaving, joining late, saving and long games', () => {
   for (let i = 0; i < 1000; i += 1) assert.ok(g.draw().id);
   for (let i = 0; i < 30; i += 1) g.join(`p${i}`, 'x'); assert.equal(g.players.length, 12);
 });
+test('every picture exists, old faces map to one, bad looks are refused', () => {
+  for (const [dir] of STYLES) for (let n = 0; n < 24; n += 1) { const f = readFileSync(new URL(`../avatars/${dir}/${n}.svg`, import.meta.url), 'utf8'); assert.ok(f.startsWith('<svg') && !f.includes('<script')); }
+  const old = { e: 7, m: 7, x: 8, c: 2 }; assert.deepEqual(cleanLook(old), cleanLook(old)); assert.equal(cleanLook(old).c, 2);
+  for (const bad of [{ s: '../x', n: 1, c: 1 }, { s: 7, n: 0, c: 0 }, { s: 0, n: 24, c: 0 }, { s: 0, n: 1.5, c: 0 }, null]) { const l = cleanLook(bad); assert.ok(STYLES[l.s] && l.n < 24 && Number.isInteger(l.n)); }
+  for (let i = 0; i < 200; i += 1) { const l = randomLook(); const m = another(l); assert.ok(m.n !== l.n && m.n < 24 && m.s === l.s && m.c === l.c); }
+});
 test('a player keeps the same face through reconnecting, new games and old saves', () => {
-  const look = { e: 1, m: 2, x: 3, c: 4 };
+  const look = { s: 3, n: 20, c: 4 };
   const g = new Game(songs); const p = g.join('a', 'A', look); g.start();
   g.join('a', 'A'); assert.deepEqual(p.look, look, 'a rejoin without a face keeps the first one');
   const old = JSON.parse(JSON.stringify(g.save())); delete old.players[0].look;
@@ -115,7 +123,7 @@ test('timeline awards: one each, no repeats, sensible text, a new mix each time'
     games += 1;
     assert.equal(new Set(g.awards.map((a) => a.p)).size, n);
     const t = g.awards.map((a) => a.title).filter((x) => x !== 'Good sport'); assert.equal(new Set(t).size, t.length);
-    for (const a of g.awards) { assert.ok(a.emoji && a.emoji !== '🏆', a.title); assert.ok(!/undefined|NaN|null|Infinity|\b99\b|999/.test(a.text.replace(/Song \d+/g, '')), a.text); }
+    for (const a of g.awards) { assert.ok(a.emoji && a.emoji !== '🏆', a.title); assert.ok(!/undefined|NaN|null|Infinity|\b99\b|999/.test(a.text.replace(/(Song|Artist) \d+/g, '')), a.text); }
     assert.deepEqual(g.view('p0').awards, [], 'secret until shown'); g.shown = 99; assert.ok(g.view('p0').awards.length);
     assert.doesNotThrow(() => JSON.stringify(g.save()));
     mixes.add(t.join());
