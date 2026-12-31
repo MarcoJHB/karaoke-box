@@ -39,6 +39,7 @@ Without a key, videos come from TheAudioDB and Wikidata, which cover most well-k
 | N | Next song |
 | F | Full screen |
 | S | The next line starts now |
+| Up / Down | Lyrics a bit sooner or later |
 | C | Show or hide lyrics |
 | L | Fix lyrics or change the video |
 | / | Search |

@@ -1,7 +1,7 @@
 import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js';
 import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js';
 import { findLyrics, searchText, getRecord } from './lrclib.js';
-import { videoIdFrom, lookup, search } from './youtube.js';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js';
 import { searchSongs } from './catalog.js';
 import { findVideo, rememberVideo } from './findvideo.js';
 import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained } from './timing.js';
@@ -50,6 +50,7 @@ let showLyrics = true;
 let timing = { segments: [], raw: [], duration: 0, extra: 0, offset: 0 };
 let results = { state: 'start', items: [], q: '' };
 let tab = queue.length ? 'queue' : 'find';
+let moved = { raw: -1, at: 0 };             // when the video last moved forward
 let turn = 0;                               // goes up with each song, so late answers get dropped
 let countdown = null;
 
@@ -82,6 +83,7 @@ const player = new Player($('video'), {
     if (phase !== 'playing') return;
     if (s === 0) { finishSong(); return; }
     setPlayIcon(s === 1 || s === 3);
+    if (s === 1 || s === 2) $('frame').classList.toggle('halted', s === 2);
     if (s === 1) { player.setRate(Number($('tempo').value)); stayAwake(); }
   },
   error(code) { if (phase === 'playing') fail('This video won’t play', errorText(code)); },
@@ -165,6 +167,9 @@ async function play(item) {
   persist();
   $('card').hidden = true;
   $('frame').hidden = false;
+  $('frame').classList.remove('halted', 'clean');
+  $('still').src = thumb(item.videoId);
+  moved = { raw: -1, at: 0 };
   setPlayIcon(true);
   drawAll();
   const words = loadLyrics(item, mine);
@@ -548,7 +553,7 @@ function move(i, by) {
 const fill = (el) => el.style.setProperty('--v', `${((el.value - el.min) / (el.max - el.min)) * 100}%`);
 function drawControls() {
   const on = phase === 'playing';
-  for (const id of ['restart', 'seek', 'tempo', 'lyricsOn']) $(id).disabled = !on;
+  for (const id of ['restart', 'seek', 'tempo', 'lyricsOn', 'sooner', 'later']) $(id).disabled = !on;
   $('play').disabled = !on && !queue.length;
   $('openLyrics').disabled = !current;
   $('skip').disabled = !on && !queue.length;
@@ -641,6 +646,19 @@ const toggleLyrics = () => { if (phase === 'playing') { showLyrics = !showLyrics
 $('lyricsOn').addEventListener('click', toggleLyrics);
 
 $('openLyrics').addEventListener('click', openFix);
+function nudge(by) {
+  if (phase !== 'playing' || !lyrics || lyrics.sync === 'none') return;
+  setSongPrefs({ offset: round2(offset() + by) });
+  drawnKey = '';
+  drawOffset();
+  toast(by > 0 ? 'Lyrics a bit later' : 'Lyrics a bit sooner');
+}
+$('sooner').addEventListener('click', () => nudge(-0.25));
+$('later').addEventListener('click', () => nudge(0.25));
+$('paused').addEventListener('click', () => togglePlay());
+let clicks;
+$('video').addEventListener('click', () => { clearTimeout(clicks); clicks = setTimeout(togglePlay, 220); });
+$('video').addEventListener('dblclick', () => { clearTimeout(clicks); toggleFull(); });
 document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
   setSongPrefs({ offset: round2(offset() + Number(b.dataset.nudge)) }); drawOffset();
 }));
@@ -697,6 +715,7 @@ document.addEventListener('keydown', (e) => {
   const live = phase === 'playing' && player.p;
   const act = {
     ' ': togglePlay, f: toggleFull, n: next, s: markNow, c: toggleLyrics, l: openFix, '/': () => $('q').focus(),
+    ArrowUp: () => nudge(-0.25), ArrowDown: () => nudge(0.25),
     ArrowLeft: () => live && player.seek(player.time - 5), ArrowRight: () => live && player.seek(player.time + 5),
   }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (act) { e.preventDefault(); act(); }
@@ -718,6 +737,10 @@ function frame() {
       const at = d ? Math.round((v / d) * 1000) : 0;
       if (Number($('seek').value) !== at) { $('seek').value = at; fill($('seek')); }
     }
+    // The song's clock stands still during an ad. Then the mouse must reach YouTube, or the ad couldn't be skipped.
+    const { raw } = player;
+    if (raw !== moved.raw) moved = { raw, at: performance.now() };
+    $('frame').classList.toggle('clean', player.playing && raw > 0.3 && performance.now() - moved.at < 1000);
     drawLyrics(v);
     if (lyrics) markLine(songTime(v));
   } else if (drawnKey !== 'off') drawLyrics(0);

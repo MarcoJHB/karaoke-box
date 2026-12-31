@@ -121,10 +121,16 @@ with sync_playwright() as p:
     assert abs(v['width'] / v['height'] - 16 / 9) < .02 and (v['height'] > st['height'] - 2 or v['width'] > st['width'] - 2), (v, st); ok('video fills its space')
     seek(50); expect(ly).to_contain_text('Singing starts in 40'); btn('Skip ahead').click(); page.wait_for_timeout(200); assert 84 < fake('t') < 87; ok('solo countdown and skip')
 
+    btn('Pause').click(); assert fake('s') == 2; expect(page.locator('#paused')).to_be_visible(); expect(page.locator('#fakevideo')).to_be_hidden(); shot('4b-paused')
+    btn('Keep singing').click(); assert fake('s') == 1; expect(page.locator('#paused')).to_be_hidden(); page.wait_for_timeout(200)
+    assert page.evaluate("getComputedStyle(document.querySelector('#fakevideo')).pointerEvents") == 'none'
+    page.locator('#video').click(position={'x': 300, 'y': 60}); until('fake.s===2'); btn('Keep singing').click(); ok('YouTube buttons stay hidden, clicking the video pauses')
+    page.evaluate("window.fake.getCurrentTime=()=>50"); page.wait_for_timeout(1300); assert page.evaluate("getComputedStyle(document.querySelector('#fakevideo')).pointerEvents") == 'auto'; page.evaluate("delete window.fake.getCurrentTime"); ok('during an ad the mouse reaches YouTube')
     btn('Pause').click(); assert fake('s') == 2
     page.evaluate('document.activeElement.blur()'); page.keyboard.press('Space'); assert fake('s') == 1
     t = fake('t'); page.keyboard.press('ArrowRight'); assert fake('t') > t + 4
-    page.keyboard.press('c'); seek(12); expect(ly).to_have_text(''); page.keyboard.press('c'); expect(ly).to_contain_text('line 1'); ok('pause and keyboard shortcuts')
+    page.keyboard.press('c'); seek(12); expect(ly).to_have_text(''); page.keyboard.press('c'); expect(ly).to_contain_text('line 1')
+    page.evaluate('document.activeElement.blur()'); [page.keyboard.press('ArrowDown') for _ in range(4)]; assert page.evaluate("JSON.parse(localStorage['karaoke-box:songs']).testsong001.offset") == 1; btn('Lyrics sooner').click(click_count=1); assert page.evaluate("JSON.parse(localStorage['karaoke-box:songs']).testsong001.offset") == .75; page.evaluate('document.activeElement.blur()'); page.keyboard.press('ArrowUp'); page.keyboard.press('ArrowUp'); page.keyboard.press('ArrowUp'); ok('pause and keyboard shortcuts')
     page.select_option('#tempo', '1.25'); assert fake('r') == 1.25; page.select_option('#tempo', '1')
     page.evaluate("(()=>{const v=document.querySelector('#volume');v.value=40;v.dispatchEvent(new Event('input'))})()"); assert fake('vol') == 40
     page.evaluate("(()=>{const v=document.querySelector('#seek');v.value=500;v.dispatchEvent(new Event('input'));v.dispatchEvent(new Event('change'))})()"); assert abs(fake('t') - 100) < 1; ok('speed, volume and seek')

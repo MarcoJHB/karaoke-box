@@ -41,6 +41,7 @@
     <div class="screen">
       <div id="frame" class="frame" hidden>
         <div id="video" class="video"></div>
+        <button id="paused" class="paused" aria-label="Keep singing"><img id="still" alt=""><span><svg viewBox="0 0 24 24" class="solid"><path d="M8 5v14l11-7z"/></svg></span></button>
         <div id="lyrics" class="lyrics"></div>
       </div>
       <section id="card" class="card"></section>
@@ -58,7 +59,9 @@
       <div class="seek"><span id="now">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="total">0:00</span></div>
     </div>
     <div class="right">
+      <button id="sooner" class="icon" aria-label="Lyrics sooner" title="Lyrics sooner (Up arrow)"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
       <button id="lyricsOn" class="text" aria-pressed="true" title="Show or hide lyrics (C)">Lyrics</button>
+      <button id="later" class="icon" aria-label="Lyrics later" title="Lyrics later (Down arrow)"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
       <button id="openLyrics" class="text" title="Fix lyrics or change the video (L)">Fix</button>
       <select id="tempo" aria-label="Speed" title="Speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option></select>
       <input id="volume" type="range" min="0" max="100" aria-label="Volume" title="Volume">

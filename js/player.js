@@ -69,6 +69,7 @@ export class Player {
   seek(t) { this.p.seekTo(Math.max(0, t), true); this.clock.reset(); }
   setVolume(v) { this.volume = v; this.p?.unMute?.(); this.p?.setVolume?.(v); }
   setRate(r) { this.p?.setPlaybackRate?.(r); }
+  get raw() { return this.p?.getCurrentTime?.() || 0; }
   get duration() { return this.p?.getDuration?.() || 0; }
   get time() { return this.clock.read(this.p?.getCurrentTime?.() || 0, this.playing, this.p?.getPlaybackRate?.() || 1); }
 }
