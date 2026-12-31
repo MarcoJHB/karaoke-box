@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Box</title>
+<meta name="description" content="Karaoke for your laptop. Any song on YouTube, with synced lyrics and a singer queue.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com; img-src 'self' data: https://i.ytimg.com; connect-src 'self' https://lrclib.net https://www.googleapis.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#3b0c1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="book">
+    <header>
+      <h1>Karaoke Box</h1>
+      <button id="openSettings" class="quiet">Settings</button>
+    </header>
+    <form id="searchForm" role="search">
+      <label for="q" class="sr">Song, artist or YouTube link</label>
+      <input id="q" type="search" placeholder="Song, artist or YouTube link" autocomplete="off" spellcheck="false">
+      <button class="main">Search</button>
+    </form>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Kind of video">
+        <label><input type="radio" name="kind" value="video" checked><span>Music video</span></label>
+        <label><input type="radio" name="kind" value="backing"><span>No vocals</span></label>
+      </div>
+      <label class="singer">Singer <input id="singer" list="singers" placeholder="Name" maxlength="30" autocomplete="off"></label>
+      <datalist id="singers"></datalist>
+    </div>
+    <nav role="tablist" aria-label="Song lists">
+      <button role="tab" id="tab-find" aria-controls="list" data-tab="find">Search</button>
+      <button role="tab" id="tab-queue" aria-controls="list" data-tab="queue">Queue <b id="queueCount"></b></button>
+      <button role="tab" id="tab-book" aria-controls="list" data-tab="book">Sung before</button>
+    </nav>
+    <div id="list" role="tabpanel" tabindex="-1"></div>
+  </aside>
+
+  <main id="stage" class="stage">
+    <div class="screen">
+      <div id="video" class="video" hidden></div>
+      <section id="card" class="card"></section>
+    </div>
+    <div id="lyrics" class="lyrics" aria-live="off"></div>
+    <div id="controls" class="controls">
+      <div class="seek">
+        <span id="now">0:00</span>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in song">
+        <span id="total">0:00</span>
+      </div>
+      <div class="buttons">
+        <button id="play" class="main">Play</button>
+        <button id="restart">Restart</button>
+        <button id="skip">Next song</button>
+        <span id="title" class="title"></span>
+        <label class="vol">Volume <input id="volume" type="range" min="0" max="100" aria-label="Volume"></label>
+        <label class="tempo">Speed <select id="tempo"><option value="0.75">Slower</option><option value="1" selected>Normal</option><option value="1.25">Faster</option></select></label>
+        <button id="openLyrics">Fix lyrics</button>
+        <button id="full">Full screen</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="lyricsDlg" class="side" aria-labelledby="ldh">
+  <header><h2 id="ldh">Fix lyrics</h2><button class="quiet" data-close>Close</button></header>
+  <section>
+    <h3>Timing</h3>
+    <p>Music videos often have an intro the lyrics don’t know about. Click the line being sung right now, or nudge it.</p>
+    <div class="nudge">
+      <button data-nudge="-0.25">Show sooner</button>
+      <output id="offset">In sync</output>
+      <button data-nudge="0.25">Show later</button>
+      <button id="resetOffset" class="quiet">Reset</button>
+    </div>
+    <ol id="lineList"></ol>
+  </section>
+  <section>
+    <h3>Wrong words?</h3>
+    <form id="lyricSearch"><input id="lq" type="search" aria-label="Song and artist"><button>Find lyrics</button></form>
+    <ul id="versions"></ul>
+    <details>
+      <summary>Paste your own lyrics</summary>
+      <textarea id="ownText" rows="7" aria-label="Your lyrics" placeholder="Plain words, or LRC with [mm:ss.xx] times"></textarea>
+      <button id="useOwn">Use these lyrics</button>
+    </details>
+  </section>
+</dialog>
+
+<dialog id="settingsDlg" aria-labelledby="sdh">
+  <header><h2 id="sdh">Settings</h2><button class="quiet" data-close>Close</button></header>
+  <form id="settingsForm">
+    <h3>Search inside the app</h3>
+    <p>YouTube only allows this with a free key. Without one, search opens YouTube in a new tab and you paste the link back.</p>
+    <ol class="steps">
+      <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and press Enable.</li>
+      <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, choose Create credentials, then API key.</li>
+      <li>Limit the key to the website <code id="siteOrigin"></code> and to YouTube Data API v3.</li>
+    </ol>
+    <label for="key">YouTube search key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <p class="small">Saved in this browser only.</p>
+    <h3>Ads</h3>
+    <p>Videos play in YouTube’s own player. They’re ad free when this browser is signed in to YouTube Premium. Otherwise YouTube may show an ad.</p>
+    <h3>Between songs</h3>
+    <label class="check"><input id="autoNext" type="checkbox"> Start the next song after 10 seconds</label>
+    <button class="main">Save settings</button>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
