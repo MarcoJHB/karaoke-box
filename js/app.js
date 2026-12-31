@@ -1,14 +1,15 @@
-import './fresh.js?v=mybpd9i5';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybpd9i5';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybpd9i5';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybpd9i5';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybpd9i5';
-import { searchSongs } from './catalog.js?v=mybpd9i5';
-import { findVideo, rememberVideo } from './findvideo.js?v=mybpd9i5';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybpd9i5';
-import { KNOWN } from './known.js?v=mybpd9i5';
-import { Player, errorText } from './player.js?v=mybpd9i5';
-import { read, write } from './store.js?v=mybpd9i5';
+import './fresh.js?v=mybqlnjj';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mybqlnjj';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mybqlnjj';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mybqlnjj';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mybqlnjj';
+import { searchSongs } from './catalog.js?v=mybqlnjj';
+import { findVideo, rememberVideo } from './findvideo.js?v=mybqlnjj';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mybqlnjj';
+import { KNOWN } from './known.js?v=mybqlnjj';
+import { setupHitster } from './hitster.js?v=mybqlnjj';
+import { Player, errorText } from './player.js?v=mybqlnjj';
+import { read, write } from './store.js?v=mybqlnjj';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -56,8 +57,9 @@ let tab = queue.length ? 'queue' : 'find';
 let moved = { raw: -1, at: 0 };             // when the video last moved forward
 let turn = 0;                               // goes up with each song, so late answers get dropped
 let countdown = null;
+let guest = null;                           // set while a game borrows the player: { playing, ended, failed, hidden, from }
 
-const persist = () => write('queue', current && phase !== 'idle' && phase !== 'between' ? [current, ...queue] : queue);
+const persist = () => write('queue', current && !guest && phase !== 'idle' && phase !== 'between' ? [current, ...queue] : queue);
 const saveSettings = () => write('settings', settings);
 const songPrefs = (id = current?.videoId) => saved[id] || {};
 function setSongPrefs(change) {
@@ -84,9 +86,10 @@ const setPlayIcon = (on) => {
 const player = new Player($('video'), {
   state(s) {
     if (phase !== 'playing') return;
-    if (s === 0) { finishSong(); return; }
+    if (s === 0) { if (guest) guest.ended(); else finishSong(); return; }
     setPlayIcon(s === 1 || s === 3);
     if (s === 1 || s === 2) $('frame').classList.toggle('halted', s === 2);
+    if (s === 1) guest?.playing();
     if (s === 1) { player.setRate(Number($('tempo').value)); stayAwake(); }
   },
   error(code) { if (phase === 'playing') fail('This video won’t play', errorText(code)); },
@@ -142,7 +145,8 @@ function card(...kids) {
 const big = (textContent) => h('p', { className: 'big', textContent });
 const sub = (textContent) => h('p', { className: 'sub', textContent });
 
-async function play(item) {
+async function play(item, forGame = false) {
+  if (guest && !forGame) { toast('Finish or end the game first. You can still add songs to the queue.'); return; }
   clearInterval(countdown);
   turn += 1;
   const mine = turn;
@@ -152,7 +156,7 @@ async function play(item) {
   lyrics = null;
   lyricState = 'loading';
   timing = { segments: [], raw: [], duration: 0, extra: 0 };
-  showLyrics = item.kind !== 'backing';     // karaoke videos already have the words in them
+  showLyrics = item.kind !== 'backing' && !guest?.hidden;     // karaoke videos already have the words in them
   queue = queue.filter((q) => q.uid !== item.uid);
   persist();
   $('tempo').value = '1';
@@ -163,7 +167,7 @@ async function play(item) {
     let found = null;
     try { found = await findVideo(item, settings.key); } catch (e) { if (mine === turn) toast(e.message); }
     if (mine !== turn) return;
-    if (!found) { noVideo(); return; }
+    if (!found) { if (guest) guest.failed(); else noVideo(); return; }
     item.videoId = found.videoId;
   }
   phase = 'playing';
@@ -178,7 +182,9 @@ async function play(item) {
   const words = loadLyrics(item, mine);
   try {
     await player.ready();
-    if (mine === turn) player.load(item.videoId);
+    let from = 0;
+    if (guest) { from = toVideo(cleanSegments(await nonMusic(item.videoId), 0), 60); guest.from = from; }
+    if (mine === turn) player.load(item.videoId, from);
   } catch (e) { if (mine === turn) fail('YouTube didn’t load', e.message); }
   await words;
 }
@@ -214,6 +220,7 @@ function noVideo() {
   drawAll();
 }
 function fail(title, text) {
+  if (guest) { turn += 1; player.stop(); guest.failed(); return; }
   phase = 'failed';
   player.stop();
   letSleep();
@@ -418,7 +425,7 @@ let skipTo = 0;
 
 /* Fix window */
 function openFix() {
-  if (!current) return;
+  if (!current || guest?.hidden) return;
   $('lq').value = `${current.artist} ${current.track}`.trim();
   $('ownText').value = songPrefs().own || '';
   $('vlink').value = '';
@@ -559,11 +566,14 @@ function drawControls() {
   $('openLyrics').disabled = !current;
   $('skip').disabled = !on && !queue.length;
   $('lyricsOn').setAttribute('aria-pressed', on && showLyrics);
-  $('title').textContent = current ? current.track : '';
-  $('artist').textContent = current ? [current.artist, current.singer && `sung by ${current.singer}`].filter(Boolean).join(', ') : '';
-  $('art').hidden = !current?.thumb;
-  if (current?.thumb) $('art').src = current.thumb;
-  document.title = current ? `${current.track}, Karaoke Box` : 'Karaoke Box';
+  const secret = !!guest?.hidden;
+  if (secret) for (const id of ['restart', 'seek', 'lyricsOn', 'sooner', 'later', 'openLyrics']) $(id).disabled = true;
+  if (guest) $('skip').disabled = true;
+  $('title').textContent = secret ? 'Mystery song' : current ? current.track : '';
+  $('artist').textContent = secret ? '' : current ? [current.artist, current.singer && `sung by ${current.singer}`].filter(Boolean).join(', ') : '';
+  $('art').hidden = secret || !current?.thumb;
+  if (current?.thumb && !secret) $('art').src = current.thumb;
+  document.title = secret ? 'Mystery song, Karaoke Box' : current ? `${current.track}, Karaoke Box` : 'Karaoke Box';
   if (!on) { setPlayIcon(false); $('now').textContent = '0:00'; $('total').textContent = '0:00'; $('seek').value = 0; fill($('seek')); }
 }
 function drawAll() { drawTabs(); drawList(); drawControls(); drawnKey = ''; }
@@ -632,8 +642,8 @@ tabs.forEach((b, i) => {
   });
 });
 
-const togglePlay = () => { if (phase === 'playing' && player.p) player.toggle(); else if (queue.length && phase !== 'playing') play(queue[0]); };
-const next = () => { if (queue.length) play(queue[0]); else if (phase === 'playing') endSong(); };
+const togglePlay = () => { if (phase === 'playing' && player.p) player.toggle(); else if (queue.length && phase !== 'playing' && !guest) play(queue[0]); };
+const next = () => { if (guest) return; if (queue.length) play(queue[0]); else if (phase === 'playing') endSong(); };
 $('play').addEventListener('click', togglePlay);
 $('restart').addEventListener('click', () => { if (player.p) player.seek(0); });
 $('skip').addEventListener('click', next);
@@ -645,7 +655,7 @@ fill($('volume'));
 player.volume = settings.volume;
 $('volume').addEventListener('input', () => { settings.volume = Number($('volume').value); fill($('volume')); player.setVolume(settings.volume); saveSettings(); });
 $('tempo').addEventListener('change', () => player.setRate(Number($('tempo').value)));
-const toggleLyrics = () => { if (phase === 'playing') { showLyrics = !showLyrics; drawControls(); } };
+const toggleLyrics = () => { if (phase === 'playing' && !guest?.hidden) { showLyrics = !showLyrics; drawControls(); } };
 $('lyricsOn').addEventListener('click', toggleLyrics);
 
 $('openLyrics').addEventListener('click', openFix);
@@ -751,9 +761,34 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+/* Games */
+const engine = {
+  busy: () => !!guest,
+  // Plays from a minute in with everything that gives the song away kept off the screen.
+  mystery(song, hooks) {
+    if (!guest && current && phase === 'playing') { queue.unshift(current); drawTabs(); }
+    guest = { ...hooks, hidden: true, from: 0 };
+    persist();
+    play({ uid: uid(), kind: 'video', duration: 0, singer: '', thumb: thumb(song.videoId), ...song }, true);
+  },
+  replay() { if (guest) { player.seek(guest.from); player.p?.playVideo(); } },
+  reveal(singer) { if (!guest) return; guest.hidden = false; current.singer = singer; showLyrics = true; drawnKey = ''; drawControls(); },
+  release() { guest = null; endSong(); clearInterval(countdown); if ($('left')) $('left').textContent = ''; },
+};
+const hitster = setupHitster({ h, icon, toast, engine });
+function setMode(mode) {
+  document.querySelectorAll('[data-mode]').forEach((b) => { if (b.dataset.mode === mode) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('songPanel').hidden = mode !== 'karaoke';
+  $('gamePanel').hidden = mode !== 'hitster';
+  if (mode === 'hitster' && !guest) { if (phase === 'playing') player.pause(); clearInterval(countdown); }
+  hitster.show(mode === 'hitster');
+}
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
 if (queue.length) phase = 'between';
 rememberSinger('');
 setUnder();
 showNext();
 drawAll();
+if (hitster.waiting()) setMode('hitster');
 requestAnimationFrame(frame);

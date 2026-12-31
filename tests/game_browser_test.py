@@ -1,0 +1,121 @@
+"""A full game: one laptop, two phones, real peer connections through a local PeerJS server, simulated YouTube.
+   python3 tests/game_browser_test.py [folder for screenshots]   (needs: npm i peer)"""
+import functools, http.server, os, pathlib, subprocess, sys, threading, time, json, re
+from playwright.sync_api import sync_playwright, expect
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(ROOT)))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+PORT = 9100 + os.getpid() % 800
+broker = subprocess.Popen(['npx', 'peerjs', '--port', str(PORT), '--host', '127.0.0.1'], cwd=os.environ.get('PEER_DIR', str(ROOT)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(2.5)
+BASE = f'http://127.0.0.1:{srv.server_port}/'
+FAKE_YT = re.search(r'FAKE_YT = """(.*?)"""', (ROOT / 'tests/browser_test.py').read_text(), re.S).group(1).replace('loadVideoById(id){this.id=id;this.t=0;', 'loadVideoById(o){const id=o.videoId||o;this.id=id;this.t=o.startSeconds||0;this.from=this.t;')
+YEARS = [1961 + i * 5 for i in range(13)]
+SONGS = [[f'Artist {i} {n}', f'Tune {i} {n}', y + n % 3, f'song{i:03d}{n:04d}'] for i, y in enumerate(YEARS) for n in range(6)]
+SONGS[0] = ['Artist 0 0', 'Tune 0 0', 1961, 'blocked0001']
+passed = 0
+def ok(n):
+    global passed; passed += 1; print('ok  ', n)
+def route(ctx):
+    def handle(r):
+        u = r.request.url
+        if u.startswith(BASE):
+            path = u[len(BASE):].split('?')[0]
+            if path in ('', 'play.html'): return r.fulfill(content_type='text/html', body=(ROOT / (path or 'index.html')).read_text().replace("connect-src 'self'", f"connect-src 'self' http://127.0.0.1:{PORT} ws://127.0.0.1:{PORT}"))
+            if path == 'js/songs.js': return r.fulfill(content_type='text/javascript', body=f'export const SONGS={json.dumps(SONGS)}.map(([artist,title,year,id])=>({{artist,title,year,id}}));')
+            return r.continue_()
+        if u.startswith(f'http://127.0.0.1:{PORT}') : return r.continue_()
+        if 'iframe_api' in u: return r.fulfill(content_type='text/javascript', body=FAKE_YT)
+        if 'ytimg' in u: return r.fulfill(content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#a4c"/></svg>')
+        if 'lrclib' in u: return r.fulfill(headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps([dict(id=1, trackName='x', artistName='x', duration=200, syncedLyrics='', plainLyrics='')]))
+        if 'sponsor.ajay' in u: return r.fulfill(status=404, headers={'access-control-allow-origin': '*'}, body='')
+        r.abort()
+    ctx.route(lambda u: True, handle)
+try:
+  with sync_playwright() as p:
+    b = p.chromium.launch(args=['--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks'])
+    errors = []
+    def new(size, mobile=False):
+        c = b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=mobile, is_mobile=mobile, device_scale_factor=2 if mobile else 1); route(c); pg = c.new_page()
+        pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text and '404' not in m.text else None); return pg
+    host = new((1280, 620)); shot = lambda pg, n: SHOTS and pg.screenshot(path=str(SHOTS / f'g{n}.png'))
+    host.goto(f'{BASE}?peer={PORT}'); host.get_by_role('button', name='Hitster').click()
+
+    expect(host.locator('.join svg.qr')).to_be_visible(timeout=15000); code = host.locator('.code b').first.inner_text(); assert re.fullmatch('[A-Z2-9]{6}', code); shot(host, 1); ok('QR code and room open')
+    phones = {}
+    for name in ('Marco', 'Camille'):
+        ph = new((390, 780), True); ph.goto(f'{BASE}play.html?peer={PORT}#{code}'); ph.get_by_placeholder('Your name').fill(name); ph.get_by_role('button', name='Join').click()
+        expect(ph.get_by_text('You’re in!')).to_be_visible(timeout=15000); phones[name] = ph
+    expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join with a name')
+    bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
+    phones['Camille'].get_by_role('button', name='Start game').click()
+
+    def turn():
+        expect(host.locator('.bars:not(.still)')).to_be_visible(timeout=15000)
+        who = host.locator('.gplayer.turn span').inner_text(); return who, phones[who]
+    def truth(): return host.evaluate("fetch('js/songs.js').then(()=>window.fake.id)")
+    def year_of(vid): return next(s for s in SONGS if s[3] == vid)
+    def right_slot(ph, y): return sum(1 for t in ph.locator('.line .card b').all_inner_texts() if int(t) < y)
+    turns = 0; sang = False; wrong = False; dropped = False
+    while True:
+        who, ph = turn(); other = phones['Camille' if who == 'Marco' else 'Marco']
+        song = year_of(truth()); turns += 1
+        if turns == 1:
+            t0 = host.evaluate('fake.from'); assert t0 == 60, t0; ok('the clip starts a minute in')
+            seen = host.inner_text('body') + host.title() + ph.inner_text('body') + other.inner_text('body')
+            assert song[1] not in seen and song[3] not in host.content().split('id="game"')[1].split('</main>')[0], 'title leaked'; assert not host.locator('#fakevideo').evaluate("e=>{const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(t)}"); ok('nothing gives the song away')
+            expect(other.get_by_text('is guessing')).to_be_visible(); expect(ph.get_by_role('button', name='Place the song first')).to_be_disabled()
+        expect(ph.locator('#mine')).to_be_visible(); y = song[2]; slot = right_slot(ph, y); n = ph.locator('.line .card').count()
+        if turns == 3 and not wrong: slot = n if slot == 0 else 0; wrong = True; is_wrong = True
+        else: is_wrong = False
+        if turns <= 2:  # drag with a finger-like pointer
+            m = ph.locator('#mine').bounding_box(); g = ph.locator(f'.gap[data-slot="{slot}"]').bounding_box()
+            ph.mouse.move(m['x'] + 40, m['y'] + 20); ph.mouse.down(); ph.mouse.move(m['x'] + 60, m['y'] + 80, steps=4); ph.mouse.move(g['x'] + 90, g['y'] + g['height'] / 2, steps=8); ph.wait_for_timeout(80)
+            if turns == 1: shot(ph, 4)
+            ph.mouse.up()
+        else: ph.locator(f'.gap[data-slot="{slot}"]').click()
+        expect(ph.locator('.line .mine')).to_be_visible(); expect(host.locator('.gcard.mystery')).to_be_visible()
+        if turns == 1: shot(ph, 5); shot(host, 6); ok('drag into the timeline, shown live on the big screen')
+        sing = turns == 2 or turns == 5
+        if sing: ph.get_by_label('Song').fill(song[1].lower()); ph.get_by_label('Artist').fill(song[0].lower())
+        elif turns == 4: ph.get_by_label('Song').fill('no idea')
+        ph.get_by_role('button', name='Send').click()
+        final = not is_wrong and n + 1 >= 10
+        if final: break
+        expect(host.locator('.game .big')).to_have_text('Wrong place' if is_wrong else 'Right place!')
+        expect(host.locator('.reveal')).to_contain_text(song[1]); expect(host.locator('.reveal b')).to_have_text(str(y)); expect(ph.locator('main h1')).to_have_text('Wrong place' if is_wrong else 'Right place!')
+        count = int(host.locator('.gplayer.turn > b').inner_text()); assert count == (n if is_wrong else n + 1)
+        if is_wrong: shot(host, 7); ok('wrong place: not kept')
+        if turns == 1: shot(host, 8); shot(ph, 9); ok('right place: kept')
+        if turns == 4: expect(host.locator('.game')).to_contain_text('said no idea'); expect(host.get_by_role('button', name='Count their answer anyway')).to_be_visible()
+        if sing:
+            shot(host, 10); ph.get_by_role('button', name='Sing it').click(); expect(host.locator('#game')).to_be_hidden(); expect(host.locator('#title')).to_have_text(song[1]); at = host.evaluate('fake.t'); assert at >= 60 and host.evaluate('fake.id') == song[3]
+            expect(other.get_by_text('is singing')).to_be_visible()
+            if not sang: sang = True; shot(host, 11); ok('song and artist right: the video shows and they sing on from there')
+            if turns == 5: host.evaluate('fake.seekTo(199.9)'); ok('singing to the end moves on by itself')
+            else: ph.get_by_role('button', name='Done singing').click()
+        elif turns == 6: host.wait_for_timeout(200); expect(host.locator('#gameLeft')).to_contain_text('Next turn in')
+        else: ph.get_by_role('button', name='Next turn').click()
+        if turns == 6:
+            expect(host.locator('.bars')).to_be_visible(timeout=16000); ok('next turn starts by itself')
+            who2, p2 = turn(); p2.reload(); p2.get_by_role('button', name='Join').click(); expect(p2.get_by_text('When is this from?')).to_be_visible(timeout=15000); assert p2.locator('.line .card').count() >= 1; ok('a phone that reloads gets its cards back')
+        if turns == 8:
+            turn(); before = host.locator('.gplayer > b').all_inner_texts(); host.reload(); expect(host.get_by_text('Game paused')).to_be_visible(); host.get_by_role('button', name='Carry on').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == before
+            for x in phones.values(): expect(x.locator('#status')).to_have_text('', timeout=30000)
+            expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); ok('the laptop can reload mid-game')
+        if turns > 60: raise AssertionError('game never ends')
+    expect(host.get_by_text(f'{who} wins!')).to_be_visible(); expect(ph.get_by_text('You win!')).to_be_visible(); expect(other.get_by_text(f'{who} wins!')).to_be_visible(); shot(host, 12); shot(ph, 13); ok(f'first to ten wins (after {turns} turns)')
+    other.get_by_role('button', name='Play again').click(); turn(); assert host.locator('.gplayer > b').all_inner_texts() == ['1', '1']; ok('play again starts fresh')
+    host.get_by_role('button', name='Karaoke').click(); expect(host.locator('#q')).to_be_visible(); expect(host.locator('#game')).to_be_visible(); host.get_by_role('button', name='Hitster').click()
+    host.get_by_role('button', name='End game').click(); expect(host.get_by_text('Scan to play')).to_be_visible(); assert host.evaluate('fake.s') != 1; expect(phones['Marco'].get_by_text('You’re in!')).to_be_visible(); ok('ending goes back to the lobby and stops the music')
+    host.get_by_role('button', name='Karaoke').click(); assert host.evaluate("localStorage['karaoke-box:queue']||'[]'") == '[]' ; ok('the karaoke queue is untouched')
+    # small phone, ten cards
+    phones['Marco'].set_viewport_size({'width': 340, 'height': 560}); assert phones['Marco'].evaluate('document.documentElement.scrollWidth<=innerWidth'); ok('fits a small phone')
+    assert not errors, errors; ok('no errors in the console')
+    b.close()
+finally:
+    broker.terminate()
+print(f'{passed} checks passed')

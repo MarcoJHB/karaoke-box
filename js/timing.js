@@ -1,7 +1,12 @@
 // Lyrics are timed to the album recording. Music videos add intros, skits and credits.
 // SponsorBlock's volunteers mark those non-music parts, which tells us how the two line up.
 
+const seen = new Map();
 export async function nonMusic(videoId) {
+  if (!seen.has(videoId)) { if (seen.size > 100) seen.clear(); seen.set(videoId, askSponsorBlock(videoId)); }
+  return seen.get(videoId);
+}
+async function askSponsorBlock(videoId) {
   try {
     const res = await fetch(`https://sponsor.ajay.app/api/skipSegments?${new URLSearchParams({ videoID: videoId, categories: '["music_offtopic"]' })}`, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) return [];

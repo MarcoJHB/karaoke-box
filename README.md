@@ -15,6 +15,18 @@ In Chrome or Edge, use "Install" in the address bar to get it as an app.
 - Lets you fix timing, swap lyrics, paste your own, or change the video. It remembers your fixes
 - Speeds, full screen, and a list of songs you have sung
 
+## Hitster mode
+
+A timeline party game for up to 12 people, inspired by the Hitster card game.
+
+1. Open the Hitster tab on the laptop. Everyone scans the QR code and enters a name.
+2. Anyone presses Start. Each player begins with one song on their timeline.
+3. On your turn, a mystery song plays from a minute in. Drag it into the right place on your phone and press Send. Wrong place, and you don't keep it.
+4. Name the song and artist too, and you get to sing the rest of it.
+5. First to 10 songs wins.
+
+There are about 400 US hits, with several from every year since 1960. Phones talk straight to the laptop. [PeerJS](https://peerjs.com)'s free service only introduces them, so there is no account and nothing is stored online.
+
 ## Lyric timing
 
 Lyrics are timed to the album recording, but music videos often add footage. The app uses [SponsorBlock](https://sponsor.ajay.app) data to know which parts of a video aren't music. When a video is a different cut that nobody has marked, the app shows a few lines and asks you to click the one you hear. It only asks once per video.
@@ -52,9 +64,10 @@ There is no build step.
 npm start            # then open http://localhost:5173
 npm test             # logic tests
 npm run test:browser # whole app, needs Python and Playwright
+python3 tests/game_browser_test.py # a full game, also needs: npm i peer
 node tools/stamp.mjs  # run before each release
 ```
 
-MIT licence for the code. Includes [js-yaml](https://github.com/nodeca/js-yaml) (MIT) and the [Figtree](https://github.com/erikdkennedy/figtree) font (OFL).
+MIT licence for the code. Includes [js-yaml](https://github.com/nodeca/js-yaml) (MIT), [PeerJS](https://github.com/peers/peerjs) (MIT), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) and the [Figtree](https://github.com/erikdkennedy/figtree) font (OFL).
 
 Lyrics by [LRCLIB](https://lrclib.net). Song search by Apple. Video links by [TheAudioDB](https://www.theaudiodb.com) and [Wikidata](https://www.wikidata.org). Uses SponsorBlock data, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), from https://sponsor.ajay.app/.

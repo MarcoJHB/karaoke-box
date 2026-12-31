@@ -1,0 +1,203 @@
+import './fresh.js?v=mybqlnjj';
+import { joinRoom, cleanCode, newId } from './link.js?v=mybqlnjj';
+
+const $ = (id) => document.getElementById(id);
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el) el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...kids.filter((x) => x !== null && x !== undefined && x !== false));
+  return el;
+};
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(`karaoke-play:${k}`); localStorage.setItem(`karaoke-play:${k}`, v); } catch { /* private mode */ } return v; };
+const id = store('id') || store('id', newId());
+let code = cleanCode(location.hash.slice(1));
+let name = store('name') || '';
+let link = null; let state = null; let drawn = ''; let slot = -1; let sent = 0; let joined = false;
+const show = (...kids) => $('view').replaceChildren(...kids.filter(Boolean));
+const say = (t) => { $('status').textContent = t; };
+const btn = (textContent, onclick, className = '') => h('button', { textContent, onclick, className });
+
+function joinScreen(problem = '') {
+  drawn = 'join';
+  const who = h('input', { value: name, placeholder: 'Your name', maxLength: 16, autocomplete: 'off', 'aria-label': 'Your name' });
+  const room = h('input', { value: code, placeholder: 'Code on the big screen', maxLength: 6, autocapitalize: 'characters', autocomplete: 'off', 'aria-label': 'Game code' });
+  const known = code.length === 6 && !problem;
+  show(h('form', { className: 'center', onsubmit: (e) => {
+    e.preventDefault();
+    name = who.value.trim();
+    code = cleanCode(room.value);
+    if (!name) { who.focus(); return; }
+    if (code.length !== 6) { room.focus(); return; }
+    store('name', name);
+    enter();
+  } }, h('h1', { textContent: 'Join the game' }), problem && h('p', { className: 'no', textContent: problem }), who, known ? null : room, btn('Join', () => {}, 'go')));
+}
+function enter() {
+  link?.close();
+  joined = false;
+  show(h('div', { className: 'center' }, h('h1', { textContent: 'Joining' })));
+  drawn = 'joining';
+  link = joinRoom(code, () => ({ t: 'hello', pid: id, name }), {
+    status(s) {
+      if (s === 'joined') { say(''); return; }
+      if (s === 'missing' && !joined) { link.close(); joinScreen('No game with that code. Check the big screen and try again.'); return; }
+      if (joined) say(s === 'missing' ? 'Waiting for the laptop' : 'Reconnecting');
+    },
+    message(m) {
+      if (m.t === 'full') { link.close(); joinScreen('This game is full.'); return; }
+      if (m.t === 'removed') { link.close(); joinScreen('You were removed from the game.'); return; }
+      if (m.t !== 'state') return;
+      joined = true; say(''); state = m; draw();
+    },
+  });
+}
+const send = (m) => { if (!link?.send(m)) say('Reconnecting'); };
+
+let wake = null;
+async function awake() { try { if (!wake && !document.hidden) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch { wake = null; } }
+document.addEventListener('visibilitychange', () => { if (joined) awake(); });
+
+const card = (c) => h('div', { className: `card d${Math.floor(c.year / 10) % 10}` }, h('b', { textContent: c.year }), h('span', { textContent: c.title }), h('small', { textContent: c.artist }));
+const score = () => h('div', { className: 'score', id: 'score' }, ...state.players.map((p) => h('span', { className: `${p.turn ? 'turn' : ''}${p.on ? '' : ' off'}` }, p.me ? 'You' : p.name, h('b', { textContent: p.count }))));
+const myLine = () => h('div', { className: 'line', style: 'gap:6px' }, ...state.cards.map(card));
+
+function draw() {
+  const s = state;
+  // While someone is dragging or typing, only the scores and the button may change.
+  const key = `${s.phase}${s.round}${s.mine}${s.result?.named || ''}`;
+  if (key === drawn) {
+    $('score')?.replaceWith(score());
+    if (s.phase === 'listen' && s.mine) refresh();
+    if (s.phase !== 'lobby') return;
+  }
+  drawn = key;
+  awake();
+  if (s.phase === 'lobby') {
+    const n = s.players.length;
+    show(h('div', { className: 'center' }, h('h1', { textContent: 'You’re in!' }), h('p', { className: 'dim', textContent: n > 1 ? 'Start when everyone has joined.' : 'Waiting for others, or start on your own.' }), score(), btn('Start game', () => send({ t: 'start' }), 'go')));
+  } else if (s.phase === 'listen' && s.mine) {
+    slot = -1; sent = 0;
+    navigator.vibrate?.(120);
+    turnScreen();
+  } else if (s.phase === 'listen') show(h('h1', { textContent: `${s.who} is guessing` }), score(), h('p', { className: 'dim', textContent: 'Your timeline' }), myLine());
+  else if (s.phase === 'reveal') {
+    const who = s.mine ? 'You' : s.who;
+    show(h('h1', { className: s.result.ok ? 'yes' : 'no', textContent: s.result.ok ? 'Right place!' : 'Wrong place' }), card(s.song), score(),
+      s.result.named ? h('p', {}, `${who} got the song and artist${s.mine ? '. Take the mic!' : ' and can sing it.'}`) : null, myLine(),
+      s.mine && s.result.named ? h('div', { className: 'names' }, btn('Sing it', () => send({ t: 'sing' }), 'go'), btn('Next turn', () => send({ t: 'next' })))
+        : s.result.named ? null : btn('Next turn', () => send({ t: 'next' }), 'go'));
+  } else if (s.phase === 'sing') show(h('div', { className: 'center' }, h('h1', { textContent: s.mine ? 'Sing!' : `${s.who} is singing` }), h('p', { className: 'dim', textContent: 'The words are on the big screen.' }), score(), s.mine ? btn('Done singing', () => send({ t: 'next' }), 'go') : null));
+  else if (s.phase === 'won') show(h('h1', { className: 'yes', textContent: s.mine ? 'You win!' : `${s.who} wins!` }), score(), myLine(), btn('Play again', () => send({ t: 'start' }), 'go'));
+}
+
+/* Your turn */
+let sendBtn; let songIn; let artistIn;
+const mineCard = (extra = '') => h('div', { className: `mine ${extra}`, id: extra ? '' : 'mine' }, h('b', { textContent: '?' }), h('span', { textContent: slot < 0 ? 'Drag me into your timeline' : 'This song' }));
+function lineWithGaps() {
+  const box = h('div', { className: 'line', id: 'line' }, h('div', { className: 'end', textContent: 'Older' }));
+  const { cards } = state;
+  for (let i = 0; i <= cards.length; i += 1) {
+    if (i === slot) { const m = mineCard(); grab(m); box.append(m, i < cards.length ? '' : ''); }
+    else box.append(h('button', { className: 'gap', 'data-slot': i, type: 'button', 'aria-label': i === 0 ? `Before ${cards[0].year}` : i === cards.length ? `After ${cards[i - 1].year}` : `Between ${cards[i - 1].year} and ${cards[i].year}`, onclick: () => place(i) }));
+    if (i < cards.length) box.append(card(cards[i]));
+  }
+  box.append(h('div', { className: 'end', textContent: 'Newer' }));
+  return box;
+}
+function turnScreen() {
+  songIn = h('input', { placeholder: 'Song', maxLength: 80, autocomplete: 'off', 'aria-label': 'Song', enterKeyHint: 'next' });
+  artistIn = h('input', { placeholder: 'Artist', maxLength: 60, autocomplete: 'off', 'aria-label': 'Artist', enterKeyHint: 'done' });
+  sendBtn = btn('Send', submit, 'go');
+  const tray = mineCard();
+  grab(tray);
+  show(h('h1', { textContent: 'When is this from?' }), score(), h('div', { id: 'tray' }, tray), lineWithGaps(),
+    h('p', { className: 'dim', textContent: 'Know it? Name both and you get to sing it.' }), h('div', { className: 'names' }, songIn, artistIn),
+    h('div', { className: 'send' }, btn('Replay', () => send({ t: 'again' })), sendBtn));
+  refresh();
+}
+function refresh() {
+  if (!sendBtn) return;
+  sendBtn.disabled = slot < 0 || state.loading || Date.now() - sent < 4000;
+  sendBtn.textContent = state.loading ? 'Loading the song' : slot < 0 ? 'Place the song first' : 'Send';
+}
+function place(i) {
+  slot = i;
+  const old = $('line');
+  const top = old.scrollTop;
+  $('tray').replaceChildren();
+  $('tray').hidden = true;
+  const line = lineWithGaps();
+  old.replaceWith(line);
+  line.scrollTop = top;
+  $('mine').scrollIntoView({ block: 'nearest' });
+  send({ t: 'preview', slot });
+  refresh();
+}
+function submit() {
+  if (slot < 0) return;
+  sent = Date.now();
+  send({ t: 'answer', slot, round: state.round, title: songIn.value, artist: artistIn.value });
+  refresh();
+  setTimeout(refresh, 4100);
+}
+function grab(el) {
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    document.activeElement?.blur?.();
+    const r = el.getBoundingClientRect();
+    const dy = e.clientY - r.top;
+    const ghost = mineCard('ghost');
+    ghost.style.width = `${r.width}px`;
+    document.body.append(ghost);
+    el.classList.add('lifted');
+    let at = -1; let y = e.clientY; let moved = false; let raf = 0;
+    const line = $('line');
+    const near = () => {
+      const box = line.getBoundingClientRect();
+      let best = null; let d = Infinity;
+      if (y > box.top - 50 && y < box.bottom + 40) {
+        for (const g of line.querySelectorAll('.gap')) {
+          const b = g.getBoundingClientRect();
+          const gap = Math.abs((b.top + b.bottom) / 2 - y);
+          if (gap < d) { d = gap; best = g; }
+        }
+        // Closest to where it already sits: leave it there.
+        const own = line.querySelector('.mine');
+        if (own) { const b = own.getBoundingClientRect(); if (Math.abs((b.top + b.bottom) / 2 - y) < d) best = null; }
+      }
+      line.querySelectorAll('.near').forEach((g) => { if (g !== best) g.classList.remove('near'); });
+      best?.classList.add('near');
+      at = best ? Number(best.dataset.slot) : -1;
+    };
+    const scroll = () => {
+      const box = line.getBoundingClientRect();
+      if (moved && y < box.top + 44) line.scrollTop -= 6; else if (moved && y > box.bottom - 44) line.scrollTop += 6;
+      if (moved) near();
+      raf = requestAnimationFrame(scroll);
+    };
+    const move = (ev) => { if (ev.pointerId !== e.pointerId) return; moved = true; y = ev.clientY; ghost.style.left = `${r.left + (ev.clientX - e.clientX) * 0.15}px`; ghost.style.top = `${ev.clientY - dy}px`; };
+    const stop = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', stop);
+      document.removeEventListener('pointercancel', stop);
+      ghost.remove();
+      el.classList.remove('lifted');
+      line.querySelectorAll('.near').forEach((g) => g.classList.remove('near'));
+      if (moved && at >= 0 && ev.type === 'pointerup') place(at);
+    };
+    ghost.style.left = `${r.left}px`; ghost.style.top = `${r.top}px`;
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', stop);
+    document.addEventListener('pointercancel', stop);
+    raf = requestAnimationFrame(scroll);
+  });
+}
+
+window.addEventListener('hashchange', () => { code = cleanCode(location.hash.slice(1)); link?.close(); joinScreen(); });
+joinScreen();

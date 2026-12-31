@@ -2,21 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="mybpd9i5">
+<meta name="build" content="mybqlnjj">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke Box</title>
 <meta name="description" content="Karaoke for your laptop. Any song on YouTube, with synced lyrics and a singer queue.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; manifest-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com; img-src 'self' data: https://i.ytimg.com https://*.mzstatic.com; connect-src 'self' https://lrclib.net https://itunes.apple.com https://www.theaudiodb.com https://www.wikidata.org https://sponsor.ajay.app https://www.googleapis.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; manifest-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com; img-src 'self' data: https://i.ytimg.com https://*.mzstatic.com; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://lrclib.net https://itunes.apple.com https://www.theaudiodb.com https://www.wikidata.org https://sponsor.ajay.app https://www.googleapis.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=mybpd9i5">
-<script type="module" src="js/app.js?v=mybpd9i5"></script>
+<link rel="stylesheet" href="css/app.css?v=mybqlnjj">
+<script src="vendor/peerjs.min.js" defer></script>
+<script type="module" src="js/app.js?v=mybqlnjj"></script>
 </head>
 <body>
 <div class="app" id="app">
-  <aside class="panel side-panel">
+  <nav class="panel rail" aria-label="Games">
+    <button data-mode="karaoke" aria-current="page"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Karaoke</button>
+    <button data-mode="hitster"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="14" rx="2"/><path d="m9 6 .7-2.2a1.5 1.5 0 0 1 1.9-.9l7.6 2.5a1.5 1.5 0 0 1 1 1.9L17 17.2"/></svg>Hitster</button>
+  </nav>
+  <aside class="panel side-panel game-panel" id="gamePanel" hidden></aside>
+  <aside class="panel side-panel" id="songPanel">
     <div class="find" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
       <input id="q" type="search" aria-label="Song, artist or YouTube link" placeholder="What do you want to sing?" autocomplete="off" spellcheck="false">
@@ -46,6 +52,7 @@
         <div id="lyrics" class="lyrics"></div>
       </div>
       <section id="card" class="card"></section>
+      <div id="game" class="game" hidden></div>
     </div>
   </main>
 

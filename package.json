@@ -1,1 +1,1 @@
-{"name":"karaoke-box","private":true,"type":"module","scripts":{"start":"npx serve -l 5173 .","test":"node --test tests/unit.test.js","test:browser":"python3 tests/browser_test.py"},"license":"MIT"}
+{"name":"karaoke-box","private":true,"type":"module","scripts":{"start":"npx serve -l 5173 .","test":"node --test tests/unit.test.js tests/game.test.js","test:browser":"python3 tests/browser_test.py"},"license":"MIT"}

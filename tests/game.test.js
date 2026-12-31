@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, fits, named } from '../js/game.js';
+
+const songs = Array.from({ length: 201 }, (_, i) => ({ id: `id${i}`, title: `Song ${i}`, artist: `Artist ${i}`, year: 1960 + (i % 67) }));
+const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+
+test('placing a song', () => {
+  const c = [{ year: 1970 }, { year: 1985 }, { year: 1985 }, { year: 2001 }];
+  assert.ok(fits(c, 0, 1965) && fits(c, 1, 1980) && fits(c, 4, 2020));
+  assert.ok(fits(c, 1, 1985) && fits(c, 2, 1985) && fits(c, 3, 1985), 'same year goes on either side');
+  assert.ok(!fits(c, 0, 1971) && !fits(c, 4, 2000) && !fits(c, 2, 1986));
+  for (const bad of [-1, 5, 1.5, '1', null, undefined, NaN]) assert.ok(!fits(c, bad, 1985));
+});
+test('naming the song forgives small slips, not wrong answers', () => {
+  const s = (artist, title) => ({ artist, title });
+  const yes = [
+    [['queen', 'bohemian rapsody'], ['Queen', 'Bohemian Rhapsody']], [['beatles', 'hey jude'], ['The Beatles', 'Hey Jude']],
+    [['hey jude', 'the beatles'], ['The Beatles', 'Hey Jude']], [['Beyonce', 'crazy in love'], ['Beyoncé', 'Crazy in Love']],
+    [['rolling stones', 'satisfaction'], ['The Rolling Stones', "(I Can't Get No) Satisfaction"]], [['simon and garfunkel', 'mrs robinson'], ['Simon & Garfunkel', 'Mrs. Robinson']],
+    [['Marvin Gaye', 'aint no mountain high enough'], ['Marvin Gaye & Tammi Terrell', "Ain't No Mountain High Enough"]], [['jackson', 'beat it'], ['Michael Jackson', 'Beat It']],
+    [['a-ha', 'take on me'], ['a-ha', 'Take On Me']], [['outkast', 'hey ya'], ['OutKast', 'Hey Ya!']], [['britney spears', 'baby one more time'], ['Britney Spears', '...Baby One More Time']],
+    [['TLC', 'no scrubs'], ['TLC', 'No Scrubs']], [['fun', 'we are young'], ['fun.', 'We Are Young']], [['earth wind and fire', 'september'], ['Earth, Wind & Fire', 'September']],
+  ];
+  const no = [[['', ''], ['Queen', 'Bohemian Rhapsody']], [['queen', ''], ['Queen', 'Bohemian Rhapsody']], [['abba', 'waterloo'], ['ABBA', 'Mamma Mia']], [['madonna', 'dancing queen'], ['ABBA', 'Dancing Queen']], [['a', 'a'], ['ABBA', 'Waterloo']], [['the', 'the'], ['The Beatles', 'Help!']]];
+  for (const [g, t] of yes) assert.ok(named(s(...g), s(...t)), `${g} should match ${t}`);
+  for (const [g, t] of no) assert.ok(!named(s(...g), s(...t)), `${g} should not match ${t}`);
+});
+test('a whole game: right answers stay, wrong ones don’t, first to ten wins', () => {
+  const g = new Game(songs, { rand: seeded(7) });
+  const a = g.join('a', 'Marco'); const b = g.join('b', 'marco');
+  assert.equal(b.name, 'marco 2');
+  assert.equal(g.join('a', 'x'), a, 'same phone, same player');
+  g.start();
+  assert.ok(a.cards.length === 1 && b.cards.length === 1);
+  let guard = 0; const seen = new Set();
+  while (g.phase !== 'won' && (guard += 1) < 100) {
+    const p = g.current; const { year } = g.song;
+    assert.ok(!seen.has(g.song.id), 'no repeats'); seen.add(g.song.id);
+    const before = p.cards.length;
+    const right = p.cards.filter((c) => c.year < year).length;
+    const aim = p === a || before < 3 ? right : (right + 1) % (before + 1);
+    const good = fits(p.cards, aim, year);
+    const r = g.answer(p.pid, { slot: aim, round: g.round });
+    assert.equal(r.ok, good); assert.equal(p.cards.length, before + (good ? 1 : 0));
+    assert.deepEqual(p.cards.map((c) => c.year), p.cards.map((c) => c.year).sort((x, y) => x - y));
+    if (g.phase !== 'won') { assert.equal(g.next(), g.song); assert.notEqual(g.current, p); }
+  }
+  assert.equal(g.current, a); assert.equal(a.cards.length, 10);
+});
+test('phones can’t cheat or act out of turn', () => {
+  const g = new Game(songs, { rand: seeded(3) });
+  g.join('a', 'A'); g.join('b', 'B'); g.start();
+  const other = g.players.find((p) => p !== g.current);
+  for (const p of g.players) { const v = JSON.stringify(g.view(p.pid)); assert.equal(g.view(p.pid).song, null); assert.ok(!v.includes(`"${g.song.title}"`) && !v.includes('pid') && !v.includes('id1')); }
+  assert.equal(g.answer(other.pid, { slot: 0, round: g.round }), null);
+  assert.equal(g.answer(g.current.pid, { slot: 0, round: g.round - 1 }), null);
+  assert.equal(g.answer(g.current.pid, { slot: 99, round: g.round }), null);
+  assert.equal(g.answer(g.current.pid, { slot: '0', round: g.round }), null);
+  assert.ok(g.answer(g.current.pid, { slot: 0, round: g.round, title: { a: 1 }, artist: 'x'.repeat(999) }));
+  assert.equal(g.answer(g.current.pid, { slot: 0, round: g.round }), null, 'only one answer');
+});
+test('leaving, joining late, saving and long games', () => {
+  const g = new Game(songs, { rand: seeded(11) });
+  ['a', 'b', 'c'].forEach((x) => g.join(x, x)); g.start();
+  assert.equal(g.join('late', 'Late').cards.length, 1);
+  const cur = g.current; g.remove(g.players.find((p) => p !== cur)); assert.equal(g.current, cur);
+  g.remove(g.current); assert.ok(g.current);
+  const back = Game.restore(songs, JSON.parse(JSON.stringify(g.save()))); assert.equal(back.players.length, 2); assert.equal(back.players[0].cards.length, 1);
+  for (let i = 0; i < 1000; i += 1) assert.ok(g.draw().id);
+  for (let i = 0; i < 30; i += 1) g.join(`p${i}`, 'x'); assert.equal(g.players.length, 12);
+});

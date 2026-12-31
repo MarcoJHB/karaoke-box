@@ -60,7 +60,7 @@ export class Player {
     return this.starting;
   }
 
-  load(id) { this.playing = false; this.clock.reset(); this.p.loadVideoById(id); this.p.setVolume(this.volume); }
+  load(id, from = 0) { this.playing = false; this.clock.reset(); if (from) this.p.loadVideoById({ videoId: id, startSeconds: from }); else this.p.loadVideoById(id); this.p.setVolume(this.volume); }
   // YouTube's captions would sit right under the karaoke lyrics.
   hideCaptions() { try { this.p.unloadModule('captions'); } catch { /* not loaded */ } }
   stop() { this.playing = false; this.p?.stopVideo?.(); }
