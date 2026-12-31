@@ -1,6 +1,6 @@
-import './fresh.js?v=myc2rjds';
-import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc2rjds';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc2rjds';
+import { BUILD, update } from './fresh.js?v=myc3kg8b';
+import { face, randomLook, cleanLook, COLORS } from './face.js?v=myc3kg8b';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc3kg8b';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -66,7 +66,7 @@ function enter() {
   setTimeout(() => { help.hidden = false; }, 5000);
   let tries = 0;
   drawn = 'joining';
-  link = joinRoom(code, () => ({ t: 'hello', pid: id, name, look }), {
+  link = joinRoom(code, () => ({ t: 'hello', pid: id, name, look, build: BUILD }), {
     status(s) {
       if (s === 'joined') { fresh = true; return; }
       if (s === 'joining') return;
@@ -83,7 +83,14 @@ function enter() {
       const open = answered && m.mine && m.round === answered.round && ['listen', 'answer'].includes(m.phase);
       if (!open) answered = null; else if (fresh) link.send(answered);
       fresh = false;
-      state = m; draw();
+      state = { awards: [], ...m };
+      if (m.build !== BUILD) update(() => m.wait || ['lobby', 'won'].includes(m.phase));
+      // Never get stuck on a blank or old screen because the laptop speaks an older version.
+      try { draw(); } catch (e) {
+        console.warn(e);
+        drawn = 'old';
+        show(h('div', { className: 'center' }, h('h1', { textContent: 'You’re in, but the laptop needs a refresh' }), h('p', { className: 'dim', textContent: 'Press Ctrl + R on the laptop. This screen carries on by itself.' })));
+      }
     },
   });
 }

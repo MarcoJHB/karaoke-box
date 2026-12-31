@@ -1,17 +1,17 @@
-import './fresh.js?v=myc2rjds';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc2rjds';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc2rjds';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc2rjds';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc2rjds';
-import { searchSongs } from './catalog.js?v=myc2rjds';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc2rjds';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc2rjds';
-import { KNOWN } from './known.js?v=myc2rjds';
-import { setupBlind } from './blind.js?v=myc2rjds';
-import { setupHitster } from './hitster.js?v=myc2rjds';
-import { Player, errorText } from './player.js?v=myc2rjds';
-import { SONGS } from './songs.js?v=myc2rjds';
-import { read, write } from './store.js?v=myc2rjds';
+import { update } from './fresh.js?v=myc3kg8b';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc3kg8b';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc3kg8b';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc3kg8b';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc3kg8b';
+import { searchSongs } from './catalog.js?v=myc3kg8b';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc3kg8b';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc3kg8b';
+import { KNOWN } from './known.js?v=myc3kg8b';
+import { setupBlind } from './blind.js?v=myc3kg8b';
+import { setupHitster } from './hitster.js?v=myc3kg8b';
+import { Player, errorText } from './player.js?v=myc3kg8b';
+import { SONGS } from './songs.js?v=myc3kg8b';
+import { read, write } from './store.js?v=myc3kg8b';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -866,3 +866,12 @@ drawAll();
 const left = Object.keys(games).sort((a, b) => games[b].waiting() - games[a].waiting())[0];
 if (games[left].waiting()) setMode(left);
 requestAnimationFrame(frame);
+
+// Keep up with new versions, but never in the middle of a song, a game or some typing.
+let touched = Date.now();
+for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { touched = Date.now(); }, true);
+const calm = () => !guest && !['playing', 'finding'].includes(phase) && !Object.values(games).some((g) => g.active() || g.waiting() === 2)
+  && document.activeElement?.tagName !== 'INPUT' && Date.now() - touched > ($('blindPanel').hidden === false || $('gamePanel').hidden === false ? 3000 : 300000);
+setInterval(() => update(calm), 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) update(calm); });
+window.addEventListener('karaoke-version', () => update(calm)); // a phone turned up with a different one

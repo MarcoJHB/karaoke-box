@@ -1,7 +1,7 @@
 // The rules of the buzzer blind test. No DOM and no network, so it can be tested in Node.
-import { Game, parts, text } from './game.js?v=myc2rjds';
-import { cleanLook } from './face.js?v=myc2rjds';
-import { awards } from './awards.js?v=myc2rjds';
+import { Game, parts, text } from './game.js?v=myc3kg8b';
+import { cleanLook } from './face.js?v=myc3kg8b';
+import { awards } from './awards.js?v=myc3kg8b';
 
 export const FIRE = 3; // right answers in a row to catch fire
 const blankStats = () => ({

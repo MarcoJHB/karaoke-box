@@ -1,11 +1,12 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=myc2rjds';
-import { SONGS } from './songs.js?v=myc2rjds';
-import { openRoom, newCode } from './link.js?v=myc2rjds';
-import { makeFinale, statsTable } from './finale.js?v=myc2rjds';
-import { face } from './face.js?v=myc2rjds';
-import { read, write } from './store.js?v=myc2rjds';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc2rjds';
+import { Game } from './game.js?v=myc3kg8b';
+import { SONGS } from './songs.js?v=myc3kg8b';
+import { openRoom, newCode } from './link.js?v=myc3kg8b';
+import { BUILD } from './fresh.js?v=myc3kg8b';
+import { makeFinale, statsTable } from './finale.js?v=myc3kg8b';
+import { face } from './face.js?v=myc3kg8b';
+import { read, write } from './store.js?v=myc3kg8b';
+import { qr, joinUrl as urlFor } from './qr.js?v=myc3kg8b';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;
@@ -47,6 +48,7 @@ export function setupHitster({ h, icon, toast, engine }) {
   setInterval(() => { if (game && !paused && game.prune(Date.now())) update(); }, 5000);
   function onMessage(conn, msg) {
     if (msg.t === 'hello') {
+      if (msg.build !== BUILD) window.dispatchEvent(new Event('karaoke-version'));
       const p = game.join(typeof msg.pid === 'string' ? msg.pid.slice(0, 64) : '', msg.name, msg.look);
       if (!p) { room.send(conn, { t: 'full' }); return; }
       for (const [c, x] of people) if (x === p && c !== conn) { people.delete(c); room.drop(c); } // the same phone, back on a new line
@@ -160,7 +162,7 @@ export function setupHitster({ h, icon, toast, engine }) {
   }
 
   function update() {
-    for (const [conn, p] of people) room.send(conn, paused ? { t: 'state', wait: true } : { t: 'state', ...game.view(p.pid), loading });
+    for (const [conn, p] of people) room.send(conn, paused ? { t: 'state', build: BUILD, wait: true } : { t: 'state', build: BUILD, ...game.view(p.pid), loading });
     keep();
     draw();
   }

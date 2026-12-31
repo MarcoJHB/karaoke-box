@@ -1,5 +1,5 @@
 // The end of a game: the winner, then the awards one at a time, then everything together.
-import { face, colorOf } from './face.js?v=myc2rjds';
+import { face, colorOf } from './face.js?v=myc3kg8b';
 
 // getGame() -> game with { phase, awards, shown }. winner(game), extra(game) and table(game) come from each game.
 export function makeFinale({ h, btn, getGame, winner, extra, table, start, end, update, draw }) {

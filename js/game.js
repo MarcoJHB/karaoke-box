@@ -1,7 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc2rjds';
-import { cleanLook } from './face.js?v=myc2rjds';
-import { fold } from './match.js?v=myc2rjds';
+import { awards, earnedTimeline } from './awards.js?v=myc3kg8b';
+import { cleanLook } from './face.js?v=myc3kg8b';
+import { fold } from './match.js?v=myc3kg8b';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
