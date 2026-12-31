@@ -1,7 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc7oe6o';
-import { cleanLook } from './face.js?v=myc7oe6o';
-import { fold } from './match.js?v=myc7oe6o';
+import { awards, earnedTimeline } from './awards.js?v=myc7y4lh';
+import { cleanLook } from './face.js?v=myc7y4lh';
+import { fold } from './match.js?v=myc7y4lh';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -51,6 +51,7 @@ const turnStats = () => ({
 
 export class Game {
   constructor(songs, { rand = Math.random, avoid = [], goal = GOAL, recent = [] } = {}) {
+    this.artists = new Set();
     this.recent = recent; // awards given in the last few games
     this.songs = songs; this.rand = rand; this.goal = goal;
     this.used = new Set(avoid);
@@ -90,6 +91,8 @@ export class Game {
     if (this.turn >= this.players.length) this.turn = 0;
   }
 
+  fill(songs, avoid) { this.songs = songs; this.used = new Set(avoid); }
+
   // Every decade is as likely as the next, and years the player already has come up less.
   draw(cards = []) {
     let pool = this.songs.filter((s) => !this.used.has(s.id));
@@ -99,7 +102,11 @@ export class Game {
     const decades = [...new Set(pool.map((s) => Math.floor(s.year / 10)))];
     const d = decades[Math.floor(this.rand() * decades.length)];
     pool = pool.filter((s) => Math.floor(s.year / 10) === d);
+    // Someone new before someone we've already heard tonight.
+    const other = pool.filter((s) => !this.artists.has(s.artist));
+    if (other.length) pool = other;
     const song = pool[Math.floor(this.rand() * pool.length)];
+    this.artists.add(song.artist);
     this.used.add(song.id);
     return song;
   }

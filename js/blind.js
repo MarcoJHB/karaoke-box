@@ -1,13 +1,13 @@
 // The laptop's side of the buzzer blind test.
-import { Blind, FIRE } from './blindgame.js?v=myc7oe6o';
-import { SONGS } from './songs.js?v=myc7oe6o';
-import { openRoom, newCode } from './link.js?v=myc7oe6o';
-import { qr, joinUrl } from './qr.js?v=myc7oe6o';
-import { SOUNDS, playSound } from './sounds.js?v=myc7oe6o';
-import { BUILD } from './fresh.js?v=myc7oe6o';
-import { makeFinale, statsTable } from './finale.js?v=myc7oe6o';
-import { face, colorOf } from './face.js?v=myc7oe6o';
-import { read, write } from './store.js?v=myc7oe6o';
+import { Blind, FIRE } from './blindgame.js?v=myc7y4lh';
+import { stock, heardLately, heardNow, dropSong } from './stock.js?v=myc7y4lh';
+import { openRoom, newCode } from './link.js?v=myc7y4lh';
+import { qr, joinUrl } from './qr.js?v=myc7y4lh';
+import { SOUNDS, playSound } from './sounds.js?v=myc7y4lh';
+import { BUILD } from './fresh.js?v=myc7y4lh';
+import { makeFinale, statsTable } from './finale.js?v=myc7y4lh';
+import { face, colorOf } from './face.js?v=myc7y4lh';
+import { read, write } from './store.js?v=myc7y4lh';
 
 const LISTEN = 30; // seconds of music per song, however many people have a go
 const ANSWER = 20;
@@ -21,7 +21,7 @@ export function setupBlind({ h, icon, toast, engine }) {
   let loading = false; let left = 0; let fails = 0; let waiting = []; let startedAt = 0; let playedAt = 0; let first = null;
   let songs = []; // played this game, for the music at the end
   const people = new Map(); // connection -> player
-  const fresh = () => new Blind(SONGS, { avoid: read('played', []) });
+  const fresh = () => new Blind(stock(), { avoid: heardLately() });
   const keep = () => { try { sessionStorage.setItem('karaoke-box:blind', JSON.stringify({ code, live: paused || active(), game: game.save() })); } catch { /* only used after a reload */ } };
   const active = () => !!game && !['lobby', 'won'].includes(game.phase);
   const btn = (textContent, onclick, className = '') => h('button', { textContent, onclick, className });
@@ -83,6 +83,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     finale.over();
     songs = [];
     game.recent = read('awards', []);
+    game.fill(stock(), heardLately()); // songs found since the lobby opened can join in
     if (game.start()) playSong();
   }
   function playSong() {
@@ -90,7 +91,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     waiting = [];
     first = null;
     const { song, round } = game;
-    write('played', [...read('played', []).filter((x) => x !== song.id), song.id].slice(-220));
+    heardNow(song);
     update();
     engine.mystery({ artist: song.artist, track: song.title, title: song.title, videoId: song.id }, {
       toggle() { if (game.phase === 'sing') return false; if (game.phase === 'won') return finale.toggle(); hold(!game.held); return true; },
@@ -98,6 +99,7 @@ export function setupBlind({ h, icon, toast, engine }) {
       ended() { if (game?.phase === 'listen') giveUp(); else if (game?.phase === 'sing') next(); },
       failed() {
         if (game?.round !== round) return;
+        dropSong(song);
         if (game.phase !== 'listen') { next(); return; }
         fails += 1;
         if (fails > 6) { fails = 0; loading = false; toast('YouTube isn’t playing videos right now. Check your connection, then skip the song.'); update(); return; }
@@ -298,7 +300,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     const near = game.phase === 'reveal' && !game.result.points ? game.misses.filter((m) => m.guess.title || m.guess.artist) : [];
     panel.replaceChildren(...[
       h('h2', { textContent: 'Blind Test' }),
-      h('p', { className: 'small', textContent: on ? `First to ${game.goal} points wins. Late? Scan to join in.` : 'Everyone’s phone is a buzzer.' }),
+      h('p', { className: 'small', textContent: on ? `First to ${game.goal} points wins. Late? Scan to join in.` : `Everyone’s phone is a buzzer. ${stock().length} songs ready.` }),
       h('div', { className: 'gplayers' }, ...(rows.length ? rows : [h('p', { className: 'small', textContent: 'Nobody has joined yet.' })])),
       on ? null : h('div', { className: 'sounds', role: 'radiogroup', 'aria-label': 'Buzzer sound' }, h('h3', { textContent: 'Buzzer sound' }),
         ...SOUNDS.map((x) => { const b = h('button', { textContent: x.name, onclick: () => { write('buzzer', x.id); honk(x.id); drawPanel(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', x.id === chosen()); return b; })),
@@ -321,7 +323,7 @@ export function setupBlind({ h, icon, toast, engine }) {
     if (/^[A-Z2-9]{6}$/.test(old?.code)) code = old.code;
     if (code && old.game?.players?.length) {
       paused = old.live !== false;
-      game = Blind.restore(SONGS, old.game);
+      game = Blind.restore(stock(), old.game);
       game.phase = 'lobby';
       if (!paused) game.players.forEach((p) => { p.score = 0; });
       open(true);

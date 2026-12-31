@@ -1,5 +1,5 @@
 // The end of a game: the winner, then the awards one at a time, then everything together.
-import { face, colorOf } from './face.js?v=myc7oe6o';
+import { face, colorOf } from './face.js?v=myc7y4lh';
 
 // getGame() -> game with { phase, awards, shown }. winner(game), extra(game) and table(game) come from each game.
 const FIRST = 30;  // the winning song plays out its half minute

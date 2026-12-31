@@ -52,8 +52,10 @@ try:
         ph = new((390, 780), True); ph.goto(f"{BASE}play.html?peer={PORT}&relay={RELAY}{'&direct=0' if name == 'Camille' else ''}#{code}"); ph.get_by_placeholder('Your name').fill(name); ph.get_by_role('button', name='Join').click()
         expect(ph.get_by_text('You’re in!')).to_be_visible(timeout=15000); phones[name] = ph
     expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join, one directly and one through the relay')
-    m = phones['Marco']; m.get_by_role('button', name='Change picture').click(); shot(m, 19); m.get_by_role('radio', name='Critters').tap(); m.get_by_role('button', name='Another one').tap(); src = m.locator('.pic .face').get_attribute('src'); assert 'critters' in src; m.get_by_role('button', name='Join').click(); expect(m.get_by_text('You’re in!')).to_be_visible(timeout=15000)
+    m = phones['Marco']; m.get_by_role('button', name='Change picture').click(); shot(m, 19); tile = m.get_by_role('radio', name='Critters'); want = tile.locator('.face').get_attribute('src'); tile.tap(); assert m.locator('.pic .face').get_attribute('src') == want; m.get_by_role('button', name='Another one').tap(); src = m.locator('.pic .face').get_attribute('src'); assert 'critters' in src; m.get_by_role('button', name='Join').click(); expect(m.get_by_text('You’re in!')).to_be_visible(timeout=15000)
     expect(host.locator(f'.names .face[src="{src}"]')).to_have_count(1); expect(host.locator('.gplayer')).to_have_count(2); assert host.locator('.names .face').first.evaluate('e=>e.complete && e.naturalWidth > 0'); ok('pick a style and change picture while waiting')
+    same = lambda: [[x.locator('#score span', has_text=t).locator('.face').get_attribute('src') for t in (('You', 'Camille') if k == 'Marco' else ('Marco', 'You'))] for k, x in phones.items()]
+    big = [host.locator('.gplayer', has_text=t).locator('.face').get_attribute('src') for t in ('Marco', 'Camille')]; assert same() == [big, big] and big[0] == src, (same(), big); ok('everyone sees the same pictures, on phones and big screen')
     bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}&relay={RELAY}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
     # A laptop that hasn't been refreshed all evening: phones still get in, are told if they can't show the game, and the laptop updates itself.
     old = new((1280, 620)); old.goto(f'{BASE}?peer={PORT}&relay={RELAY}'); OV = old.evaluate("document.querySelector('meta[name=build]').content")
@@ -64,7 +66,7 @@ try:
     host.reload(); expect(host.locator('.join svg.qr')).to_be_visible(timeout=15000); assert host.locator('.code b').first.inner_text() == code
     for x in phones.values(): expect(x.get_by_text('You’re in!')).to_be_visible(timeout=20000)
     expect(host.locator('.gplayer.off')).to_have_count(0, timeout=30000); expect(host.locator('.gplayer')).to_have_count(2); ok('refreshing the laptop before a game keeps the code and everyone in it')
-    phones['Camille'].get_by_role('button', name='Start game').click(); expect(host.locator('.gplayer.turn')).to_have_count(1, timeout=15000); assert host.locator('.gplayer > b').all_inner_texts() == ['0', '0'] and phones['Marco'].locator('#score b').all_inner_texts() == ['0', '0']; ok('everyone starts at zero')
+    phones['Camille'].get_by_role('button', name='Start game').click(); expect(host.locator('.gplayer.turn')).to_have_count(1, timeout=15000); assert same() == [big, big] and host.locator('.gplayer > b').all_inner_texts() == ['0', '0'] and phones['Marco'].locator('#score b').all_inner_texts() == ['0', '0']; ok('everyone starts at zero')
 
     def turn():
         expect(host.locator('.bars:not(.still)')).to_be_visible(timeout=15000)

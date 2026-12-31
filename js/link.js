@@ -1,6 +1,6 @@
 // Phones talk straight to the laptop (WebRTC). PeerJS's free service only introduces them to each other.
 // If a network blocks that, both sides fall back to an encrypted relay (relay.js).
-import { relay, secrets } from './relay.js?v=myc7oe6o';
+import { relay, secrets } from './relay.js?v=myc7y4lh';
 
 const query = new URLSearchParams(location.search);
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);

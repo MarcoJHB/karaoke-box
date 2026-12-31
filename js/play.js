@@ -1,6 +1,6 @@
-import { BUILD, update } from './fresh.js?v=myc7oe6o';
-import { face, randomLook, cleanLook, another, COLORS, STYLES } from './face.js?v=myc7oe6o';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc7oe6o';
+import { BUILD, update } from './fresh.js?v=myc7y4lh';
+import { face, randomLook, cleanLook, another, COLORS, STYLES, sample } from './face.js?v=myc7y4lh';
+import { joinRoom, cleanCode, newId } from './link.js?v=myc7y4lh';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -35,7 +35,7 @@ function joinScreen(problem = '') {
   const paint = () => {
     store('look', JSON.stringify(look)); // kept from the first moment, and for every game after
     pic.replaceChildren(face(look));
-    if (!kinds.children.length) kinds.append(...STYLES.map(([, label], s) => { const b = h('button', { type: 'button', onclick: () => { if (look.s !== s) look = { ...look, s }; paint(); } }, face({ s, n: s === 3 ? 6 : 1, c: 0 })); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); return b; }));
+    if (!kinds.children.length) kinds.append(...STYLES.map(([, label], s) => { const b = h('button', { type: 'button', onclick: () => { look = { ...look, s, n: sample(s) }; paint(); } }, face({ s, n: sample(s), c: 0 })); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); return b; }));
     [...kinds.children].forEach((b, s) => b.setAttribute('aria-checked', s === look.s));
     dots.replaceChildren(...COLORS.map((c, i) => { const b = h('button', { type: 'button', style: `background:${c}`, onclick: () => { look = { ...look, c: i }; paint(); } }); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i === look.c); b.setAttribute('aria-label', `Colour ${i + 1}`); return b; }));
   };

@@ -1,12 +1,12 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game, points } from './game.js?v=myc7oe6o';
-import { SONGS } from './songs.js?v=myc7oe6o';
-import { openRoom, newCode } from './link.js?v=myc7oe6o';
-import { BUILD } from './fresh.js?v=myc7oe6o';
-import { makeFinale, statsTable } from './finale.js?v=myc7oe6o';
-import { face } from './face.js?v=myc7oe6o';
-import { read, write } from './store.js?v=myc7oe6o';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc7oe6o';
+import { Game, points } from './game.js?v=myc7y4lh';
+import { stock, heardLately, heardNow, dropSong } from './stock.js?v=myc7y4lh';
+import { openRoom, newCode } from './link.js?v=myc7y4lh';
+import { BUILD } from './fresh.js?v=myc7y4lh';
+import { makeFinale, statsTable } from './finale.js?v=myc7y4lh';
+import { face } from './face.js?v=myc7y4lh';
+import { read, write } from './store.js?v=myc7y4lh';
+import { qr, joinUrl as urlFor } from './qr.js?v=myc7y4lh';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;
@@ -29,7 +29,7 @@ export function setupHitster({ h, icon, toast, engine }) {
   function open(restore) {
     // The code stays the same all evening, so a refresh never leaves phones behind.
     code ||= newCode();
-    if (!restore) { game = new Game(SONGS, { avoid: read('played', []) }); }
+    if (!restore) { game = new Game(stock(), { avoid: heardLately() }); }
     online = false;
     room?.close();
     people.clear();
@@ -81,10 +81,11 @@ export function setupHitster({ h, icon, toast, engine }) {
   function start() {
     if (!game.players.length) return;
     if (engine.busy() && !['won'].includes(game.phase)) { toast('Finish or end the other game first.'); return; }
-    if (game.phase === 'won') { const { players } = game; game = new Game(SONGS, { avoid: read('played', []) }); game.players = players; }
+    if (game.phase === 'won') { const { players } = game; game = new Game(stock(), { avoid: heardLately() }); game.players = players; }
     finale.over();
     songs = [];
     game.recent = read('awards', []);
+    game.fill(stock(), heardLately()); // songs found since the lobby opened can join in
     if (game.start()) playSong();
   }
   async function playSong() {
@@ -92,7 +93,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     stopped = false;
     loading = true;
     const { song, round } = game;
-    write('played', [...read('played', []).filter((x) => x !== song.id), song.id].slice(-220));
+    heardNow(...(round === 1 ? game.players.flatMap((p) => p.cards) : []), song);
     update();
     engine.mystery({ artist: song.artist, track: song.title, title: song.title, videoId: song.id }, {
       toggle() { if (!game || game.phase === 'sing') return false; if (game.phase === 'won') return finale.toggle(); hold(!game.held); return true; },
@@ -100,6 +101,7 @@ export function setupHitster({ h, icon, toast, engine }) {
       ended() { if (game?.phase === 'listen') { stopped = true; draw(); } else if (game?.phase === 'sing') next(); },
       failed() {
         if (game?.round !== round) return;
+        dropSong(song);
         if (game.phase !== 'listen') { next(); return; }
         fails += 1;
         if (fails > 6) { fails = 0; loading = false; toast('YouTube isn’t playing videos right now. Check your connection, then skip the turn.'); update(); return; }
@@ -163,7 +165,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     finale.over();
     if (engine.busy()) engine.release();
     const { players } = game;
-    game = new Game(SONGS, { avoid: read('played', []) });
+    game = new Game(stock(), { avoid: heardLately() });
     game.players = players.map((p) => ({ ...p, cards: [] }));
     update();
   }
@@ -246,7 +248,7 @@ export function setupHitster({ h, icon, toast, engine }) {
       h('button', { className: 'icon', title: 'Remove', 'aria-label': `Remove ${p.name}`, onclick: () => { for (const [c, x] of people) if (x === p) { room.send(c, { t: 'removed' }); people.delete(c); } drop(p); } }, icon('M6 6l12 12M18 6 6 18'))));
     panel.replaceChildren(
       h('h2', { textContent: 'Hitster' }),
-      h('p', { className: 'small', textContent: on ? `First to ${game.goal} songs wins. Late? Scan to join in.` : 'Everyone plays on their own phone.' }),
+      h('p', { className: 'small', textContent: on ? `First to ${game.goal} songs wins. Late? Scan to join in.` : `Everyone plays on their own phone. ${stock().length} songs ready.` }),
       h('div', { className: 'gplayers' }, ...(rows.length ? rows : [h('p', { className: 'small', textContent: 'Nobody has joined yet.' })])),
       ...(on ? [
         game.phase === 'reveal' && !r.named && (r.guess.artist || r.guess.title) ? btn('Count their answer anyway', () => { clearTimeout(timer); game.allow(); update(); }) : null,
@@ -272,7 +274,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     if (/^[A-Z2-9]{6}$/.test(old?.code)) code = old.code;
     if (code && old.game?.players?.length) {
       paused = old.live !== false && old.game.phase !== 'won';
-      game = Game.restore(SONGS, old.game);
+      game = Game.restore(stock(), old.game);
       game.phase = 'lobby';
       if (!paused) game.players.forEach((p) => { p.cards = []; });
       open(true);

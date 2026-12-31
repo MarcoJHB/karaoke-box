@@ -1,7 +1,7 @@
 // Finds a song's YouTube video without a key, from open music databases, then checks it really is that song.
-import { fold, similarity } from './match.js?v=myc7oe6o';
-import { videoIdFrom, lookup, search } from './youtube.js?v=myc7oe6o';
-import { read, write } from './store.js?v=myc7oe6o';
+import { fold, similarity } from './match.js?v=myc7y4lh';
+import { videoIdFrom, lookup, search } from './youtube.js?v=myc7y4lh';
+import { read, write } from './store.js?v=myc7y4lh';
 
 const json = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -45,7 +45,7 @@ export function rememberVideo(song, video) {
   write('videos', all);
 }
 
-export async function findVideo(song, apiKey) {
+export async function findVideo(song, apiKey, keep = true) {
   const known = read('videos', {})[keyOf(song)];
   if (known) return known;
   let pick = null;
@@ -61,6 +61,6 @@ export async function findVideo(song, apiKey) {
   }
   if (!pick) return null;
   const video = { videoId: pick.videoId, title: pick.title, channel: pick.channel };
-  rememberVideo(song, video);
+  if (keep) rememberVideo(song, video);
   return video;
 }

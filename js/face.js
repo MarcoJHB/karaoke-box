@@ -2,6 +2,8 @@
 export const COLORS = ['#1fdf64', '#45b0ec', '#ec6bb4', '#f2a541', '#9d8bff', '#f0693c', '#2cc4b1', '#e8d44d', '#ff8fa3', '#7ee0ff', '#c5f06b', '#d3a4ff'];
 export const STYLES = [['bears', 'Bears'], ['cats', 'Cats'], ['dogs', 'Dogs'], ['critters', 'Critters'], ['pixel-art', 'Pixel people'], ['pixelbot', 'Robots'], ['open-peeps', 'Drawn people']];
 const EACH = 24;
+// The picture on each style's button, and the one you get by tapping it.
+export const sample = (s) => (s === 3 ? 6 : 1);
 const SIZES = { s: STYLES.length, n: EACH, c: COLORS.length };
 
 export const randomLook = (rand = Math.random) => Object.fromEntries(Object.entries(SIZES).map(([k, n]) => [k, Math.floor(rand() * n)]));

@@ -1,17 +1,17 @@
-import { update } from './fresh.js?v=myc7oe6o';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc7oe6o';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc7oe6o';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc7oe6o';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc7oe6o';
-import { searchSongs } from './catalog.js?v=myc7oe6o';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc7oe6o';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc7oe6o';
-import { KNOWN } from './known.js?v=myc7oe6o';
-import { setupBlind } from './blind.js?v=myc7oe6o';
-import { setupHitster } from './hitster.js?v=myc7oe6o';
-import { Player, errorText } from './player.js?v=myc7oe6o';
-import { SONGS } from './songs.js?v=myc7oe6o';
-import { read, write } from './store.js?v=myc7oe6o';
+import { update } from './fresh.js?v=myc7y4lh';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc7y4lh';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc7y4lh';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc7y4lh';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc7y4lh';
+import { searchSongs } from './catalog.js?v=myc7y4lh';
+import { findVideo, rememberVideo } from './findvideo.js?v=myc7y4lh';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc7y4lh';
+import { KNOWN } from './known.js?v=myc7y4lh';
+import { setupBlind } from './blind.js?v=myc7y4lh';
+import { setupHitster } from './hitster.js?v=myc7y4lh';
+import { Player, errorText } from './player.js?v=myc7y4lh';
+import { stock, scout } from './stock.js?v=myc7y4lh';
+import { read, write } from './store.js?v=myc7y4lh';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -242,7 +242,7 @@ function finishSong() {
 // A random hit, not one that came up recently.
 function playRandom() {
   const recent = read('shuffled', []);
-  const pool = SONGS.filter((x) => !recent.includes(x.id));
+  const pool = stock().filter((x) => !recent.includes(x.id));
   const pick = pool[Math.floor(Math.random() * pool.length)];
   write('shuffled', [...recent, pick.id].slice(-250));
   play({ uid: uid(), videoId: pick.id, title: pick.title, artist: pick.artist, track: pick.title, thumb: thumb(pick.id), duration: 0, kind: 'video', singer: '', shuffled: true });
@@ -880,3 +880,6 @@ const offer = (renew) => { $('update').hidden = false; $('update').onclick = ren
 setInterval(() => update(calm, offer), 120000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) update(calm, offer); });
 window.addEventListener('karaoke-version', () => update(calm, offer)); // a phone turned up with a different one
+
+// Grow the song list while a game tab is open.
+scout(() => $('songPanel').hidden || settings.shuffle);
