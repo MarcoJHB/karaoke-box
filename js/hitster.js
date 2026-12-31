@@ -1,9 +1,9 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game } from './game.js?v=mybqlnjj';
-import { SONGS } from './songs.js?v=mybqlnjj';
-import { openRoom, newCode } from './link.js?v=mybqlnjj';
-import { read, write } from './store.js?v=mybqlnjj';
-import qrcode from '../vendor/qrcode.mjs?v=mybqlnjj';
+import { Game } from './game.js?v=mybqrzcp';
+import { SONGS } from './songs.js?v=mybqrzcp';
+import { openRoom, newCode } from './link.js?v=mybqrzcp';
+import { read, write } from './store.js?v=mybqrzcp';
+import qrcode from '../vendor/qrcode.mjs?v=mybqrzcp';
 
 export function setupHitster({ h, icon, toast, engine }) {
   const $ = (id) => document.getElementById(id);
@@ -15,7 +15,7 @@ export function setupHitster({ h, icon, toast, engine }) {
 
   const keep = () => { try { sessionStorage.setItem('karaoke-box:game', JSON.stringify(game && game.phase !== 'lobby' ? { code, game: game.save() } : null)); } catch { /* only used after a reload */ } };
   const active = () => !!game && !['lobby', 'won'].includes(game.phase);
-  const joinUrl = () => { const u = new URL('play.html', location.href); const p = new URLSearchParams(location.search).get('peer'); u.search = p ? `?peer=${p}` : ''; u.hash = code; return u.href; };
+  const joinUrl = () => { const u = new URL('play.html', location.href); u.search = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.search : ''; u.hash = code; return u.href; };
 
   function qr(text) {
     const q = qrcode(0, 'M');
@@ -45,7 +45,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     people.clear();
     room = openRoom(code, {
       ready() { online = true; draw(); },
-      trouble() { online = false; draw(); },
+      trouble() { /* the relay may still be up, and the direct route keeps retrying */ },
       left(conn) {
         const p = people.get(conn);
         people.delete(conn);

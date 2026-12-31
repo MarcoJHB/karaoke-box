@@ -1,5 +1,5 @@
 """A full game: one laptop, two phones, real peer connections through a local PeerJS server, simulated YouTube.
-   python3 tests/game_browser_test.py [folder for screenshots]   (needs: npm i peer)"""
+   python3 tests/game_browser_test.py [folder for screenshots]   (needs: npm i peer aedes ws)"""
 import functools, http.server, os, pathlib, subprocess, sys, threading, time, json, re
 from playwright.sync_api import sync_playwright, expect
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -10,6 +10,8 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet,
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 PORT = 9100 + os.getpid() % 800
 broker = subprocess.Popen(['npx', 'peerjs', '--port', str(PORT), '--host', '127.0.0.1'], cwd=os.environ.get('PEER_DIR', str(ROOT)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+RELAY = PORT + 1000
+relay = subprocess.Popen(['node', '-e', f"const {{Aedes}}=require('aedes');const ws=require('ws');const http=require('http');const go=a=>{{const s=http.createServer();new ws.WebSocketServer({{server:s,handleProtocols:()=>'mqtt'}}).on('connection',c=>a.handle(ws.createWebSocketStream(c)));s.listen({RELAY},'127.0.0.1')}};Aedes.createBroker?Aedes.createBroker().then(go):go(new Aedes())"], cwd=os.environ.get('PEER_DIR', str(ROOT)))
 time.sleep(2.5)
 BASE = f'http://127.0.0.1:{srv.server_port}/'
 FAKE_YT = re.search(r'FAKE_YT = """(.*?)"""', (ROOT / 'tests/browser_test.py').read_text(), re.S).group(1).replace('loadVideoById(id){this.id=id;this.t=0;', 'loadVideoById(o){const id=o.videoId||o;this.id=id;this.t=o.startSeconds||0;this.from=this.t;')
@@ -24,7 +26,7 @@ def route(ctx):
         u = r.request.url
         if u.startswith(BASE):
             path = u[len(BASE):].split('?')[0]
-            if path in ('', 'play.html'): return r.fulfill(content_type='text/html', body=(ROOT / (path or 'index.html')).read_text().replace("connect-src 'self'", f"connect-src 'self' http://127.0.0.1:{PORT} ws://127.0.0.1:{PORT}"))
+            if path in ('', 'play.html'): return r.fulfill(content_type='text/html', body=(ROOT / (path or 'index.html')).read_text().replace("connect-src 'self'", f"connect-src 'self' http://127.0.0.1:{PORT} ws://127.0.0.1:{PORT} ws://127.0.0.1:{RELAY}"))
             if path == 'js/songs.js': return r.fulfill(content_type='text/javascript', body=f'export const SONGS={json.dumps(SONGS)}.map(([artist,title,year,id])=>({{artist,title,year,id}}));')
             return r.continue_()
         if u.startswith(f'http://127.0.0.1:{PORT}') : return r.continue_()
@@ -42,15 +44,15 @@ try:
         c = b.new_context(viewport={'width': size[0], 'height': size[1]}, has_touch=mobile, is_mobile=mobile, device_scale_factor=2 if mobile else 1); route(c); pg = c.new_page()
         pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text and '404' not in m.text else None); return pg
     host = new((1280, 620)); shot = lambda pg, n: SHOTS and pg.screenshot(path=str(SHOTS / f'g{n}.png'))
-    host.goto(f'{BASE}?peer={PORT}'); host.get_by_role('button', name='Hitster').click()
+    host.goto(f'{BASE}?peer={PORT}&relay={RELAY}'); host.get_by_role('button', name='Hitster').click()
 
     expect(host.locator('.join svg.qr')).to_be_visible(timeout=15000); code = host.locator('.code b').first.inner_text(); assert re.fullmatch('[A-Z2-9]{6}', code); shot(host, 1); ok('QR code and room open')
     phones = {}
     for name in ('Marco', 'Camille'):
-        ph = new((390, 780), True); ph.goto(f'{BASE}play.html?peer={PORT}#{code}'); ph.get_by_placeholder('Your name').fill(name); ph.get_by_role('button', name='Join').click()
+        ph = new((390, 780), True); ph.goto(f"{BASE}play.html?peer={PORT}&relay={RELAY}{'&direct=0' if name == 'Camille' else ''}#{code}"); ph.get_by_placeholder('Your name').fill(name); ph.get_by_role('button', name='Join').click()
         expect(ph.get_by_text('You’re in!')).to_be_visible(timeout=15000); phones[name] = ph
-    expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join with a name')
-    bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
+    expect(host.locator('.names')).to_contain_text('Marco'); expect(host.locator('.names')).to_contain_text('Camille'); shot(host, 2); shot(phones['Marco'], 3); ok('phones join, one directly and one through the relay')
+    bad = new((390, 780), True); bad.goto(f'{BASE}play.html?peer={PORT}&relay={RELAY}#ZZZZZZ'); bad.get_by_placeholder('Your name').fill('X'); bad.get_by_role('button', name='Join').click(); expect(bad.get_by_text('No game with that code')).to_be_visible(timeout=20000); bad.close(); ok('wrong code explained')
     phones['Camille'].get_by_role('button', name='Start game').click()
 
     def turn():
@@ -117,5 +119,5 @@ try:
     assert not errors, errors; ok('no errors in the console')
     b.close()
 finally:
-    broker.terminate()
+    broker.terminate(); relay.terminate()
 print(f'{passed} checks passed')

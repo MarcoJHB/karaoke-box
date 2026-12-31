@@ -25,7 +25,7 @@ A timeline party game for up to 12 people, inspired by the Hitster card game.
 4. Name the song and artist too, and you get to sing the rest of it.
 5. First to 10 songs wins.
 
-There are about 400 US hits, with several from every year since 1960. Phones talk straight to the laptop. [PeerJS](https://peerjs.com)'s free service only introduces them, so there is no account and nothing is stored online.
+There are about 400 US hits, with several from every year since 1960. Phones talk straight to the laptop. [PeerJS](https://peerjs.com)'s free service only introduces them. On networks that block that, the same messages go through a public relay, encrypted with a key made from the game code. There is no account and nothing is stored online.
 
 ## Lyric timing
 
@@ -64,7 +64,7 @@ There is no build step.
 npm start            # then open http://localhost:5173
 npm test             # logic tests
 npm run test:browser # whole app, needs Python and Playwright
-python3 tests/game_browser_test.py # a full game, also needs: npm i peer
+python3 tests/game_browser_test.py # a full game, also needs: npm i peer aedes ws
 node tools/stamp.mjs  # run before each release
 ```
 
