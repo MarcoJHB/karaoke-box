@@ -1,13 +1,13 @@
 // The laptop's side of the buzzer blind test.
-import { Blind, FIRE } from './blindgame.js?v=myc7y4lh';
-import { stock, heardLately, heardNow, dropSong } from './stock.js?v=myc7y4lh';
-import { openRoom, newCode } from './link.js?v=myc7y4lh';
-import { qr, joinUrl } from './qr.js?v=myc7y4lh';
-import { SOUNDS, playSound } from './sounds.js?v=myc7y4lh';
-import { BUILD } from './fresh.js?v=myc7y4lh';
-import { makeFinale, statsTable } from './finale.js?v=myc7y4lh';
-import { face, colorOf } from './face.js?v=myc7y4lh';
-import { read, write } from './store.js?v=myc7y4lh';
+import { Blind, FIRE } from './blindgame.js?v=mycaldzc';
+import { stock, heardLately, heardNow, dropSong } from './stock.js?v=mycaldzc';
+import { openRoom, newCode } from './link.js?v=mycaldzc';
+import { qr, joinUrl } from './qr.js?v=mycaldzc';
+import { SOUNDS, playSound } from './sounds.js?v=mycaldzc';
+import { BUILD } from './fresh.js?v=mycaldzc';
+import { makeFinale, statsTable } from './finale.js?v=mycaldzc';
+import { face, colorOf } from './face.js?v=mycaldzc';
+import { read, write } from './store.js?v=mycaldzc';
 
 const LISTEN = 30; // seconds of music per song, however many people have a go
 const ANSWER = 20;

@@ -1,7 +1,7 @@
 // The rules of the timeline game. No DOM and no network, so it can be tested in Node.
-import { awards, earnedTimeline } from './awards.js?v=myc7y4lh';
-import { cleanLook } from './face.js?v=myc7y4lh';
-import { fold } from './match.js?v=myc7y4lh';
+import { awards, earnedTimeline } from './awards.js?v=mycaldzc';
+import { cleanLook } from './face.js?v=mycaldzc';
+import { fold } from './match.js?v=mycaldzc';
 
 export const GOAL = 10;
 export const MAX_PLAYERS = 12;
@@ -96,7 +96,14 @@ export class Game {
   // Every decade is as likely as the next, and years the player already has come up less.
   draw(cards = []) {
     let pool = this.songs.filter((s) => !this.used.has(s.id));
-    if (pool.length < 30) { this.used = new Set(this.players.flatMap((p) => p.cards.map((c) => c.id))); pool = this.songs.filter((s) => !this.used.has(s.id)); }
+    // Nearly everything has been heard: let the ones from longest ago back in, a few at a time.
+    while (pool.length < 10 && this.used.size) {
+      const held = new Set(this.players.flatMap((p) => p.cards.map((c) => c.id)));
+      const back = [...this.used].filter((id) => !held.has(id)).slice(0, 20);
+      if (!back.length) break;
+      back.forEach((id) => this.used.delete(id));
+      pool = this.songs.filter((s) => !this.used.has(s.id));
+    }
     const fresh = pool.filter((s) => !cards.some((c) => c.year === s.year));
     if (fresh.length) pool = fresh;
     const decades = [...new Set(pool.map((s) => Math.floor(s.year / 10)))];

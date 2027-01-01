@@ -1,6 +1,6 @@
-import { BUILD, update } from './fresh.js?v=myc7y4lh';
-import { face, randomLook, cleanLook, another, COLORS, STYLES, sample } from './face.js?v=myc7y4lh';
-import { joinRoom, cleanCode, newId } from './link.js?v=myc7y4lh';
+import { BUILD, update } from './fresh.js?v=mycaldzc';
+import { face, randomLook, cleanLook, another, COLORS, STYLES, sample } from './face.js?v=mycaldzc';
+import { joinRoom, cleanCode, newId } from './link.js?v=mycaldzc';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {

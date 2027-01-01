@@ -1,17 +1,17 @@
-import { update } from './fresh.js?v=myc7y4lh';
-import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=myc7y4lh';
-import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=myc7y4lh';
-import { findLyrics, searchText, getRecord } from './lrclib.js?v=myc7y4lh';
-import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=myc7y4lh';
-import { searchSongs } from './catalog.js?v=myc7y4lh';
-import { findVideo, rememberVideo } from './findvideo.js?v=myc7y4lh';
-import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=myc7y4lh';
-import { KNOWN } from './known.js?v=myc7y4lh';
-import { setupBlind } from './blind.js?v=myc7y4lh';
-import { setupHitster } from './hitster.js?v=myc7y4lh';
-import { Player, errorText } from './player.js?v=myc7y4lh';
-import { stock, scout } from './stock.js?v=myc7y4lh';
-import { read, write } from './store.js?v=myc7y4lh';
+import { update } from './fresh.js?v=mycaldzc';
+import { lyricsFromRecord, lyricsFromText, screenAt, progress } from './lyrics.js?v=mycaldzc';
+import { parseTitle, rankMatches, GOOD_ENOUGH } from './match.js?v=mycaldzc';
+import { findLyrics, searchText, getRecord } from './lrclib.js?v=mycaldzc';
+import { videoIdFrom, lookup, search, thumb } from './youtube.js?v=mycaldzc';
+import { searchSongs } from './catalog.js?v=mycaldzc';
+import { findVideo, rememberVideo } from './findvideo.js?v=mycaldzc';
+import { nonMusic, cleanSegments, musicLength, toSong, toVideo, unexplained, trueLengths, couldBe } from './timing.js?v=mycaldzc';
+import { KNOWN } from './known.js?v=mycaldzc';
+import { setupBlind } from './blind.js?v=mycaldzc';
+import { setupHitster } from './hitster.js?v=mycaldzc';
+import { Player, errorText } from './player.js?v=mycaldzc';
+import { stock, scout, heardLately, heardNow, heardByName } from './stock.js?v=mycaldzc';
+import { read, write } from './store.js?v=mycaldzc';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props = {}, ...kids) => {
@@ -173,6 +173,7 @@ async function play(item, forGame = false) {
     item.videoId = found.videoId;
   }
   phase = 'playing';
+  if (!guest) heardByName(item.artist, item.track);
   persist();
   $('card').hidden = true;
   $('frame').hidden = false;
@@ -241,10 +242,10 @@ function finishSong() {
 }
 // A random hit, not one that came up recently.
 function playRandom() {
-  const recent = read('shuffled', []);
+  const recent = heardLately();
   const pool = stock().filter((x) => !recent.includes(x.id));
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  write('shuffled', [...recent, pick.id].slice(-250));
+  heardNow(pick);
   play({ uid: uid(), videoId: pick.id, title: pick.title, artist: pick.artist, track: pick.title, thumb: thumb(pick.id), duration: 0, kind: 'video', singer: '', shuffled: true });
 }
 function endSong() {

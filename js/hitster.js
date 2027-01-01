@@ -1,12 +1,12 @@
 // The laptop's side of the timeline game: the room, the big screen and the panel on the left.
-import { Game, points } from './game.js?v=myc7y4lh';
-import { stock, heardLately, heardNow, dropSong } from './stock.js?v=myc7y4lh';
-import { openRoom, newCode } from './link.js?v=myc7y4lh';
-import { BUILD } from './fresh.js?v=myc7y4lh';
-import { makeFinale, statsTable } from './finale.js?v=myc7y4lh';
-import { face } from './face.js?v=myc7y4lh';
-import { read, write } from './store.js?v=myc7y4lh';
-import { qr, joinUrl as urlFor } from './qr.js?v=myc7y4lh';
+import { Game, points } from './game.js?v=mycaldzc';
+import { stock, heardLately, heardNow, dropSong } from './stock.js?v=mycaldzc';
+import { openRoom, newCode } from './link.js?v=mycaldzc';
+import { BUILD } from './fresh.js?v=mycaldzc';
+import { makeFinale, statsTable } from './finale.js?v=mycaldzc';
+import { face } from './face.js?v=mycaldzc';
+import { read, write } from './store.js?v=mycaldzc';
+import { qr, joinUrl as urlFor } from './qr.js?v=mycaldzc';
 
 const CLIP = 30; // seconds of music per turn, the last two fading out
 const FADE = 2;
@@ -93,7 +93,7 @@ export function setupHitster({ h, icon, toast, engine }) {
     stopped = false;
     loading = true;
     const { song, round } = game;
-    heardNow(...(round === 1 ? game.players.flatMap((p) => p.cards) : []), song);
+    heardNow(...game.players.flatMap((p) => p.cards), song); // everyone's cards, so late joiners' first ones count too
     update();
     engine.mystery({ artist: song.artist, track: song.title, title: song.title, videoId: song.id }, {
       toggle() { if (!game || game.phase === 'sing') return false; if (game.phase === 'won') return finale.toggle(); hold(!game.held); return true; },
